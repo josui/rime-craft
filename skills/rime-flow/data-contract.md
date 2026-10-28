@@ -93,7 +93,7 @@ The following must not appear in **code comments, commit messages, or any tracke
 | `// see the lesson from C-003` | `// --git-dir returns a relative path at the repo root; --path-format=absolute is required` |
 | `// see docs/specs/xxx.md for details` | Extract the key constraint into the comment; leave the long background in the spec — don't reference it from the comment |
 
-**Not subject to this restriction**: cross-references between files within `.rime/`, or between documents within `docs/` (they belong to the same untracked set — they distribute together or not at all). Writing `#0005` inside a spec is perfectly fine.
+**Not subject to this restriction**: cross-references between files within `.rime/`, between documents within `docs/`, or from the personal `.claude/rules/local.md` (all belong to the same untracked set — they distribute together or not at all). Writing `#0005` inside a spec is perfectly fine.
 
 ---
 

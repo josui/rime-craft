@@ -1,6 +1,6 @@
 ---
 name: rime-init
-description: Use when initializing a new project or migrating an old project to the rime workflow. New-project scaffolding + legacy migration — create the .rime/ data layer, docs/ skeleton, and AGENTS.md, and configure the dev toolchain. Triggers: initializing a new project, migrating a legacy-format project.
+description: Use when initializing a new project or migrating an old project to the rime workflow. New-project scaffolding + legacy migration — create the .rime/ data layer, docs/ skeleton, AGENTS.md, and .claude/rules/local.md, and configure the dev toolchain. Triggers: initializing a new project, migrating a legacy-format project.
 ---
 
 # Project Initialization & Migration
@@ -22,20 +22,20 @@ The project has just been created and needs a documentation skeleton and AI coll
 
 The following steps differ by type; content projects skip steps marked `[Dev]`.
 
-### A2. Create AGENTS.md + CLAUDE.md
+### A2. Create AGENTS.md + .claude/rules/local.md
 
-At the project root, define the AI collaboration rules. Full generation guide and template → [reference/agents-md.md](reference/agents-md.md)
+Define the AI collaboration rules in two files: `AGENTS.md` (tracked, team-shared project rules) and `.claude/rules/local.md` (gitignored, personal rime working rules). Full generation guide and templates → [reference/agents-md.md](reference/agents-md.md)
 
 Flow:
 
-1. **Pre-check**: check whether the external skills the rime workflow depends on are installed; if not, warn the user (non-blocking — see the pre-check section in [reference/agents-md.md](reference/agents-md.md))
-2. **Tracked-in-git decision**: ask the user (tracked in git = shared with the team; added to `.gitignore` = not made public)
-3. **Optional interaction**: present language settings (AI communication / code comments / UI copy) + verification method all at once; the user answers each one or skips
-4. **Automatic tech-stack skill mapping** `[Dev]`: scan package.json + config files and auto-write the matching skill rules
-5. **Generate AGENTS.md**: fixed content + dynamic content from the user's choices/detection results
-6. **CLAUDE.md bridge**: Claude Code only reads `CLAUDE.md`, never `AGENTS.md` — a bridge is mandatory. No `CLAUDE.md` → create one containing just the line `@AGENTS.md`; already exists → append that line at the top after dedup (leave the original content untouched). Details in [reference/agents-md.md](reference/agents-md.md)
+1. **Pre-check**: check whether the external skills the rime workflow depends on are installed; if not, warn the user (non-blocking)
+2. **File roles**: tell the user which file holds what and which is tracked
+3. **Optional interaction**: present language settings (AI communication / code comments / UI copy), verification method, and project rules all at once; the user answers each one or skips
+4. **Automatic tech-stack skill mapping** `[Dev]`: scan package.json + config files and auto-write the matching skill rules into local.md
+5. **Generate AGENTS.md and local.md**: fixed content + dynamic content from the user's choices/detection results; if local.md already exists (e.g. a `/rime-lang project` block), keep its content and add the rime sections
+6. **Loading check**: run `claude --version` and look for `CLAUDE.md` / `.claude/CLAUDE.md` / `CLAUDE.local.md` in the project root and above; create no CLAUDE.md unless the check calls for the `@AGENTS.md` bridge. Decision table in [reference/agents-md.md](reference/agents-md.md)
 
-Once created, it isn't modified day-to-day unless the collaboration rules themselves need to change.
+Once created, they aren't modified day-to-day unless the collaboration rules themselves need to change.
 
 ### A3. Configure .gitignore
 
@@ -43,12 +43,13 @@ Make sure it includes:
 - `.worktrees/`
 - `.rime/` (**mandatory** — not overridable by the user)
 - `docs/` (the doc layer is untracked by default; the user can override this)
+- `.claude/rules/local.md` (personal rime rules)
+- `.claude/settings.local.json`
+- `CLAUDE.local.md` (never created by rime; ignored so an accidental one stays out of git — it disables AGENTS.md auto-loading)
 
 Keeping `.rime/` untracked is a **hard requirement**: it holds project-global mutable state, and tracking it causes `.rime/*.json` merge conflicts, worktrees picking up stale snapshots, and **silent state drift across branch switches** (marked `done` on a feature branch, then back to `doing` after switching back to main). Authoritative explanation in rime-flow's [data-contract.md](../rime-flow/data-contract.md), "Storage Location & Resolution Order."
 
 The tracked-in-git policy for `docs/` is **independent** of `.rime/` — each is decided on its own: `.rime/` is mutable state, `docs/` (spec / PRD) is documentation output.
-
-`CLAUDE.md` follows `AGENTS.md`'s tracked-in-git decision (both tracked, or both gitignored): if AGENTS.md is gitignored while CLAUDE.md is tracked, `@AGENTS.md` becomes a dead link for collaborators after cloning.
 
 ### A4. Create the .rime/ Data Layer
 
@@ -87,7 +88,7 @@ File naming: `{project}-{type}.md`. Templates → [reference/doc-templates.md](r
 
 **PRD first**: write the PRD before starting work.
 
-After creating the documents, write a "Document Map" into the bottom of AGENTS.md (list only the documents actually created). Details in [reference/agents-md.md](reference/agents-md.md)
+After creating the documents, write a "Documents" map into the bottom of `.claude/rules/local.md` (list only the documents actually created). Details in [reference/agents-md.md](reference/agents-md.md)
 
 ### A6. Configure the Dev Toolchain `[Dev]`
 
@@ -129,16 +130,20 @@ User-facing, tracked in git.
 
 ## Scenario C: Migrating a Legacy Project
 
-A one-time migration for projects already using the old rime-flow (markdown-table-based status management).
+Two independent one-time migrations; check for each and run whichever applies.
 
-### Determine Whether Migration Is Needed
+### C1. Legacy Status Tables
+
+For projects already using the old rime-flow (markdown-table-based status management).
+
+**Determine whether migration is needed**
 
 Check for the following legacy signs:
 - `backlog.md` contains a status table (`❌` / `✅`)
 - `prd.md` contains a feature-requirement status table
 - No `.rime/` directory
 
-### Migration Flow
+**Migration flow**
 
 1. **Backup**: copy `prd.md`, `backlog.md`, `archive.md`, `cautions.md` to `docs/.migration-backup/`
 2. **Extract items**: scan every document for `#xxx` entries → generate `tasks.json`
@@ -152,9 +157,25 @@ Check for the following legacy signs:
 6. **Rewrite archive.md**: replace tables with phase narratives
 7. **Delete obsolete files**: `backlog.md`, `cautions.md`
 8. **Create the `.rime/` structure**: the directory + `anchors/`
-9. **Update .gitignore**: add `.rime/` (mandatory, see A3) and `docs/` (untracked by default). If the legacy project already tracks `.rime/` in git, run `git rm -r --cached .rime` to untrack it (the files stay in place, no need to move them)
+9. **Update .gitignore**: add the A3 entries. If the legacy project already tracks `.rime/` in git, run `git rm -r --cached .rime` to untrack it (the files stay in place, no need to move them)
 
 Executed by the AI, confirming at each step. After migration is complete, confirm everything is correct before deleting `docs/.migration-backup/`.
+
+### C2. Instruction File Layout
+
+For projects whose AGENTS.md was generated by an older rime-init.
+
+**Signs:**
+- AGENTS.md contains rime workflow or personal settings (task tiers, Evidence First, Rime Alignment, `/rime-git`, skill usage, verification method, Documents map, AI communication language)
+- A `CLAUDE.md` bridge containing `@AGENTS.md`
+- `AGENTS.md` listed in `.gitignore`
+
+**Migration flow:**
+
+1. **Propose the split**: classify each AGENTS.md section by the file roles in [reference/agents-md.md](reference/agents-md.md) and show the user which sections stay and which move to `.claude/rules/local.md`. If AGENTS.md is gitignored, say it will become tracked. Wait for confirmation before changing anything
+2. **Move**: write the confirmed sections into `.claude/rules/local.md` (merge if it exists); AGENTS.md keeps only project rules
+3. **Update .gitignore**: add the A3 entries; remove `AGENTS.md` if listed
+4. **Loading check**: run A2 step 6 — a `CLAUDE.md` that holds only `@AGENTS.md` may become deletable
 
 ---
 

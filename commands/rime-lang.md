@@ -1,22 +1,22 @@
 ---
-description: Install the recommended writing-language rules (Japanese / Chinese, no cross-contamination) into CLAUDE.md. Idempotent — re-run to update.
+description: Install the recommended writing-language rules (Japanese / Chinese, no cross-contamination) into ~/.claude/CLAUDE.md or the project's .claude/rules/local.md. Idempotent — re-run to update.
 argument-hint: [global | project]
 ---
 
-Write the block below into a CLAUDE.md so every session carries the same writing-language rules. No scripts, no hooks — the rules live in CLAUDE.md and nothing else.
+Write the block below into a memory file so every session carries the same writing-language rules. No scripts, no hooks — the rules live in that file and nothing else.
 
 ## Target
 
 - `$ARGUMENTS` empty or `global` → `~/.claude/CLAUDE.md`
-- `project` → `./CLAUDE.md` in the current working directory
+- `project` → `./.claude/rules/local.md` in the current working directory (never `./CLAUDE.md`: a project CLAUDE.md stops Claude Code from loading AGENTS.md)
 
-Create the file if it does not exist.
+Create the file if it does not exist. For `project`, also make sure `.gitignore` lists `.claude/rules/local.md`.
 
 ## Procedure
 
 1. Read the target file.
 2. If it already contains `<!-- rime-lang:start -->` … `<!-- rime-lang:end -->`, replace everything between and including the markers with the block below. Otherwise append the block to the end of the file, preceded by one blank line.
-3. Write the block **verbatim** — do not paraphrase, reorder, translate, or drop examples. To pin a language for one project, add a line to that project's CLAUDE.md instead of editing this block.
+3. Write the block **verbatim** — do not paraphrase, reorder, translate, or drop examples. To pin a language for one project, add a line to that project's AGENTS.md (code comments / UI copy) instead of editing this block.
 4. Report the target path and whether the block was added or updated, in the user's conversation language.
 
 ## Block
@@ -25,7 +25,7 @@ Create the file if it does not exist.
 <!-- rime-lang:start -->
 ## Writing Language
 
-Match the project: write code comments, commit messages, and docs in the language the project already uses (look at existing comments, commits, README). A project-level CLAUDE.md may fix the language explicitly and wins. If the project has no established language, use the user's conversation language.
+Match the project: write code comments, commit messages, and docs in the language the project already uses (look at existing comments, commits, README). Project-level rules (AGENTS.md or `.claude/rules/`) may fix the language explicitly and win. If the project has no established language, use the user's conversation language.
 
 Japanese — do not let Chinese leak in:
 

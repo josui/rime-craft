@@ -6,7 +6,7 @@ Dev tool initialization flow for frontend / Node.js projects. Not applicable to 
 
 ## Prerequisites
 
-Versioning principles are in AGENTS.md. Before installing, check the latest docs to confirm compatibility.
+Before installing, check the latest docs to confirm compatibility.
 
 ---
 

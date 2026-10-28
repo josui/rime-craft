@@ -1,6 +1,6 @@
-# AGENTS.md Generation Guide & Template
+# AGENTS.md + local.md Generation Guide & Templates
 
-This file has two parts: the **generation guide** (instructs rime-init step A2 on how to generate AGENTS.md) and the **template body** (the content of the generated artifact).
+This file has two parts: the **generation guide** (instructs rime-init step A2 on how to generate the project instruction files) and the **template body** (the content of the generated artifacts).
 
 ---
 
@@ -20,31 +20,40 @@ The rime workflow depends on the following external skills (mattpocock/skills, M
 - If not installed, remind the user: the capabilities above will be degraded, and can be installed from [mattpocock/skills](https://github.com/mattpocock/skills)
 - After the reminder, continue generating the full template (external skills can be installed anytime — it doesn't affect the template content)
 
-### Tracked-in-git Decision
+### File Roles
 
-Ask the user whether AGENTS.md should be tracked in git:
-- Tracked: shares the AI collaboration conventions with the team
-- Gitignored: don't want to disturb collaborators, or an open-source project that doesn't want this public
+Tell the user how the two files split (this is a statement, not a question):
+
+| File | Git | Content | Must not contain |
+|------|-----|---------|------------------|
+| `AGENTS.md` | Tracked — shared with the team and read by other coding tools | Team-shared project rules: domain rules, safety rules, editing constraints, code-comment and UI-copy language | The rime workflow, rime skill names, the AI communication language, references to `docs/`, `.rime/`, or task IDs |
+| `.claude/rules/local.md` | Gitignored — personal | The personal rime working rules: task tiers, Evidence First, Rime Alignment, Git via `/rime-git`, no EnterPlanMode, the ban on referencing untracked assets, verification method, skill usage, Document Map, AI communication language | References to `AGENTS.md` |
+
+Claude Code loads `.claude/rules/*.md` files without `paths` frontmatter at session start, alongside AGENTS.md (or CLAUDE.md).
+
+Never create a root `CLAUDE.local.md`: its presence disables AGENTS.md auto-loading.
 
 ### Optional Interaction
 
-Present the following options all at once; the user answers each one or skips.
+Present the following options all at once; the user answers each one or skips. Unanswered items aren't written.
 
-**Language settings** (three independent options; unselected ones aren't written)
+**Language settings** (three independent options)
 
-- AI communication language
-- Code comment language
-- Default UI copy language
+- AI communication language → `local.md`
+- Code comment language → `AGENTS.md`
+- Default UI copy language → `AGENTS.md`
 
-**Verification method** (unselected → not written)
+**Verification method** → `local.md`
 
 - a) The user manages the dev server manually; the AI neither starts it nor verifies
 - b) The AI may start the dev server and verify on its own
 - c) Use agent-browser for browser-based verification
 
+**Project rules** → `AGENTS.md`: ask whether there are domain rules, safety rules, or editing constraints the team should share (e.g. "never edit generated files under `src/gen/`", "money amounts are integers in cents").
+
 ### Automatic Tech-Stack Skill Mapping
 
-During init, automatically detect the project's tech stack and write in the matching skill rules.
+During init, automatically detect the project's tech stack and write the matching skill rules into `local.md`.
 Detection method: scan package.json dependencies + project config files (e.g. tailwind.config.*, tsconfig.json). Content projects (no package.json) skip this step.
 
 | Detection condition | Content written |
@@ -56,31 +65,71 @@ Detection method: scan package.json dependencies + project config files (e.g. ta
 
 > When adding a new rime skill, update this mapping table accordingly.
 
-### CLAUDE.md Bridge
+### Loading AGENTS.md in Claude Code
 
-Claude Code natively reads only `CLAUDE.md` — **it never reads `AGENTS.md`**. After generating AGENTS.md, a bridge is mandatory, otherwise the rules never get loaded:
+Claude Code reads AGENTS.md directly only when **both** hold:
 
-- Project has **no** `CLAUDE.md` → create `CLAUDE.md` containing only the single line `@AGENTS.md` (import syntax; expanded in place to load AGENTS.md at session start)
-- Project **already has** `CLAUDE.md` → check whether it already contains `@AGENTS.md`; if not, **append that line at the top** of the file — never touch the user's existing content
-- **Don't use symlinks** (`ln -s`): `@import` is cross-platform consistent (Windows symlinks need admin/developer mode) and transparent to collaborators
-- `CLAUDE.md`'s tracked-in-git policy **follows AGENTS.md**'s (both tracked, or both gitignored), avoiding a dead link where "the bridge exists but the linked file doesn't"
+1. `claude --version` reports **2.1.281 or later** (2.1.277 added AGENTS.md support; Bedrock, Vertex AI, Foundry, LLM gateways, and telemetry-disabled sessions need 2.1.281). Compare numerically per segment (e.g. `sort -V`), not as strings.
+2. No `CLAUDE.md`, `.claude/CLAUDE.md`, or `CLAUDE.local.md` exists in the project root or any directory above it. `~/.claude/CLAUDE.md` doesn't count.
+
+`.claude/rules/*.md` keeps loading either way.
+
+Decide per case:
+
+| Situation | Action |
+|-----------|--------|
+| Both conditions hold | Create no `CLAUDE.md` and no `CLAUDE.local.md` |
+| Version below 2.1.281 | Bridge (below) |
+| Project root has `CLAUDE.md` or `.claude/CLAUDE.md` with the user's content | Make sure that file's first line is `@AGENTS.md` (skip if already present); never touch the rest |
+| Project root `CLAUDE.md` contains only `@AGENTS.md` | If the version is ≥ 2.1.281 and no other blocking file exists, tell the user it can be deleted (don't delete it yourself); otherwise keep it |
+| Project root has `CLAUDE.local.md` | Tell the user it disables AGENTS.md auto-loading and propose moving its content into `.claude/rules/local.md`; if they keep it, bridge |
+| A blocking file sits in a directory above the project | Don't touch it; tell the user, and bridge |
+
+**Bridge**: a project-root `CLAUDE.md` whose first line is `@AGENTS.md` — create it, or prepend the line to an existing file. Import syntax, not a symlink (Windows symlinks need admin/developer mode). Track it in git together with AGENTS.md; keeping the import never makes Claude read AGENTS.md twice.
 
 ### Document Map
 
-Generate a "Document Map" section at the bottom of AGENTS.md pointing to the `docs/` documents, giving the agent a single entry point:
+Generate a "Documents" section at the bottom of `local.md` pointing to the `docs/` documents, giving the agent a single entry point:
 
 - **List only the documents actually created** (whatever A5 created, list those; skip the rest)
 - A flat list, one line per document: `- [type](relative path) — one-sentence purpose`
-- Write this in **after A5 creates the docs/ documents** (docs don't exist yet when A2 generates AGENTS.md)
+- Write this in **after A5 creates the docs/ documents** (docs don't exist yet when A2 generates local.md)
 
 ---
 
 ## Template Body
 
-### Fixed Content (All rime Projects)
+### AGENTS.md
+
+Write only the sections that have content. If the user provides nothing, create the file with the heading and the three rule sections left empty as a skeleton for the team.
 
 ```markdown
 # AGENTS.md
+
+## Language
+
+- Code comments: Japanese
+- UI copy: Japanese, with technical terms kept in English
+
+## Domain Rules
+
+- Money amounts are integers in cents; never use floats
+
+## Safety
+
+- Never commit `.env*` files
+
+## Editing Constraints
+
+- Files under `src/gen/` are generated; edit the schema and regenerate instead
+```
+
+### .claude/rules/local.md
+
+**Fixed content (all rime projects):**
+
+```markdown
+# Local Rules
 
 ## Task Execution Mode
 
@@ -128,29 +177,17 @@ Commit uniformly via `/rime-git`.
 - **Ban on Referencing Untracked Assets**: `.rime/` is untracked and `docs/` is untracked by default, so code comments, commit messages, and tracked markdown must not contain task IDs (`#0001`), caution IDs (`C-001`), or paths under `docs/` — to someone who clones the repo, these are dead links to nothing. Comments must be self-contained: write the "why" directly into the comment instead of pointing at the board. `// see #0012` ✗ → `// this endpoint returns null instead of [] for an empty array` ✓
 ```
 
-### Dynamic Content (Generated from Detection/Interaction Results)
-
-**Language settings** (generated after the user chooses; not written if skipped):
+**Dynamic content (generated from detection/interaction results; not written if skipped or unmatched):**
 
 ```markdown
 ## Language
 
 - AI communication: Chinese
-- Code comments: Japanese
-- UI copy: Japanese, with technical terms kept in English
-```
 
-**Verification method** (generated after the user explicitly chooses; not written if skipped):
-
-```markdown
 ## Verification
 
 - The user manages the dev server manually; the AI neither starts it nor verifies
-```
 
-**Skill usage** (generated after auto-detection; not written if there's no match):
-
-```markdown
 ## Skill Usage
 
 ### CSS
@@ -159,20 +196,16 @@ Commit uniformly via `/rime-git`.
 ### React
 - Run `react-doctor` when finishing a feature, fixing a bug, or reviewing
 - Follow the `rime-react` skill when writing/refactoring components
-```
 
-**Document map** (generated after A5 creates the documents, listing actual output; not written for anything not created):
-
-```markdown
 ## Documents
 
 - [prd](docs/myapp-prd.md) — Product positioning and feature plan
 - [techstack](docs/myapp-techstack.md) — Tech stack choices and project structure
 ```
 
-### CLAUDE.md (Bridge File, Same Directory as AGENTS.md)
+### CLAUDE.md (Bridge Only)
 
-Create it if there's no CLAUDE.md, with just this one line; if it already exists, append this line at the top:
+Only when [Loading AGENTS.md in Claude Code](#loading-agentsmd-in-claude-code) calls for a bridge. New file content, or the line prepended to an existing file:
 
 ```markdown
 @AGENTS.md

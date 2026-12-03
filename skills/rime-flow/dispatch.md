@@ -97,7 +97,7 @@ Review is the largest fixed cost in the SDD flow. Three principles (the orchestr
 
 - **Tiered re-review**: the depth of the post-fix re-review is downgraded based on **the highest severity fixed in this round** — a round containing a Critical / Important fix → dispatch a reviewer subagent for re-review; a round with only Minor / comment / test-only fixes → the main thread reads the fix diff and stands in. **Downgrading lowers the channel, not the bar**, and it applies only to re-review rounds — the first review round is always a full gate.
 - **Reviewer stays resident and is reused**: per-task freshness guards against implementation-context contamination, and applies only to the implementer; the reviewer is the opposite — it stays with a task from the first round through to the final re-review (a warm context saves the fixed cost of re-reading the brief/diff every round), then is discarded when the task ends — **never reused across tasks**.
-- **Auxiliary review batches up**: language / documentation auxiliary reviews (copy review, jp-review, etc.) don't run per commit or per review round — they're **batched to a single sweep at task wrap-up** over the full set of changes.
+- **Auxiliary review batches up**: language / documentation auxiliary reviews (copy review, rime-prose, etc.) don't run per commit or per review round — they're **batched to a single sweep at task wrap-up** over the full set of changes.
 
 Accompanying discipline: each round, the reviewer must deliver a **complete verdict report in its final message** — going idle or sending only an acknowledgment does not count as completing re-review; the main thread re-prompts it. If it still delivers no report, treat the agent as dead and dispatch a fresh reviewer.
 

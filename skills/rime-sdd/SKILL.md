@@ -267,7 +267,7 @@ are its operational rules here:
   no report, treat the reviewer as dead: dispatch a fresh named reviewer
   with the original inputs.
 - **Batch auxiliary reviews.** Language/documentation reviews (copy
-  audits, jp-review, etc.) do not run per commit or per review round —
+  audits, rime-prose, etc.) do not run per commit or per review round —
   run them once over the task's whole diff at task wrap-up, before the
   controller's commit.
 

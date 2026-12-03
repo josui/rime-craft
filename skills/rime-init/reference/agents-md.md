@@ -61,7 +61,14 @@ Detection method: scan package.json dependencies + project config files (e.g. ta
 | TypeScript / JavaScript | `JS/TS development follows the rime-js skill` |
 | CSS / Tailwind | `CSS architecture follows the rime-css skill` |
 | React | `React component development follows the rime-react skill` |
-| Has a UI (HTML/CSS/JSX/TSX) | `UI design quality follows the rime-design skill` |
+| Has a UI (HTML/CSS/JSX/TSX) | The UI rules block below, written as a `### UI` section |
+
+UI rules block:
+
+- Use existing design tokens (CSS custom properties / Tailwind config / theme files); never hardcode color, spacing, or font-size values
+- Reuse existing components before building new ones
+- Follow the project's spacing scale, type hierarchy, and breakpoints; don't invent values
+- Use only palette colors; ask before adding a new one
 
 > When adding a new rime skill, update this mapping table accordingly.
 
@@ -196,6 +203,12 @@ Commit uniformly via `/rime-git`.
 ### React
 - Run `react-doctor` when finishing a feature, fixing a bug, or reviewing
 - Follow the `rime-react` skill when writing/refactoring components
+
+### UI
+- Use existing design tokens (CSS custom properties / Tailwind config / theme files); never hardcode color, spacing, or font-size values
+- Reuse existing components before building new ones
+- Follow the project's spacing scale, type hierarchy, and breakpoints; don't invent values
+- Use only palette colors; ask before adding a new one
 
 ## Documents
 

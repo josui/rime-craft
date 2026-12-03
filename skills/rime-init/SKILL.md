@@ -32,7 +32,7 @@ Flow:
 2. **File roles**: tell the user which file holds what and which is tracked
 3. **Optional interaction**: present language settings (AI communication / code comments / UI copy), verification method, and project rules all at once; the user answers each one or skips
 4. **Automatic tech-stack skill mapping** `[Dev]`: scan package.json + config files and auto-write the matching skill rules into local.md
-5. **Generate AGENTS.md and local.md**: fixed content + dynamic content from the user's choices/detection results; if local.md already exists (e.g. a `/rime-lang project` block), keep its content and add the rime sections
+5. **Generate AGENTS.md and local.md**: fixed content + dynamic content from the user's choices/detection results; if local.md already exists, keep its content and add the rime sections
 6. **Loading check**: run `claude --version` and look for `CLAUDE.md` / `.claude/CLAUDE.md` / `CLAUDE.local.md` in the project root and above; create no CLAUDE.md unless the check calls for the `@AGENTS.md` bridge. Decision table in [reference/agents-md.md](reference/agents-md.md)
 
 Once created, they aren't modified day-to-day unless the collaboration rules themselves need to change.

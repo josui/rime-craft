@@ -14,9 +14,6 @@ Claude Code plugin for project lifecycle management and AI-assisted development 
 | [rime-flow](skills/rime-flow/) | Day-to-day lifecycle management (commit-gated task status flow / spec verification loop / phase management / subagent + model dispatch) |
 | [rime-sdd](skills/rime-sdd/) | Subagent orchestration for large tasks (per-task review gate + final whole-branch review) |
 | [rime-css](skills/rime-css/) | CSS architecture methodology (CUBE CSS / BEM / Tailwind) |
-| [rime-design](skills/rime-design/) | UI design quality enforcement + external design skill routing |
-| [rime-scan](skills/rime-scan/) | Extract design language from reference sites/screenshots (programmatic tokens + AI visual analysis) |
-| [rime-imagen](skills/rime-imagen/) | Image generation prompt authoring (gpt-image-2 / Nano Banana Pro — outputs prompt text only) |
 | [rime-js](skills/rime-js/) | JS/TS general ruleset (21 rules: Type Safety / Module / Error & Async / Performance) |
 | [rime-react](skills/rime-react/) | React component development ruleset (21 rules) |
 | [rime-review](skills/rime-review/) | Code & skill quality review (diff / branch / whole-file / skill; C0–C6 + S1–S7 dimensions) |
@@ -29,7 +26,6 @@ Claude Code plugin for project lifecycle management and AI-assisted development 
 | [rime-backlog](commands/rime-backlog.md) | Quickly add a task to .rime/tasks.json |
 | [rime-task](commands/rime-task.md) | Alias of rime-backlog (shorter to type) |
 | [rime-dashboard](commands/rime-dashboard.md) | Open the .rime/ data visualization dashboard |
-| [rime-lang](commands/rime-lang.md) | Install the recommended writing-language rules (ja / zh, no cross-contamination) into `~/.claude/CLAUDE.md` or `./.claude/rules/local.md`; idempotent |
 | [rime-git](commands/rime-git.md) | Analyze changes and generate a well-formed commit message (supports multi-commit splitting) |
 | [rime-tweet](commands/rime-tweet.md) | Read X/Twitter post content |
 | [rime-review](commands/rime-review.md) | Review code or skill quality (diff / branch / file / skill) |
@@ -54,10 +50,6 @@ rime-craft is designed to be combined with external skills, each handling its ow
 | Code review | `rime-backlog` converts findings into tasks | `review` dual-axis review (Standards + Spec) |
 | Quality review | `rime-review` (necessity, architecture, robustness, security, skill review) | `review` Standards + Spec axes (when installed) |
 | CSS architecture | `rime-css` methodology | `agent-browser` responsive verification |
-| UI design quality | `rime-design` baseline rules | `emil-design-eng` / Artifact `Design` type (prototypes) |
-| UI motion / transitions | `rime-design` motion baseline + routing | `transitions-dev` (CSS recipes) / `gsap` (JS timelines, scroll-driven) / `emil-design-eng` (decisions & review) |
-| Design language extraction | `rime-scan` structured scan JSON | `agent-browser` programmatic extraction + AI visual analysis |
-| Image generation prompts | `rime-imagen` authors prompt text | External tools: ChatGPT Web / Gemini / AI Studio (copy and use) |
 | JS/TS development | `rime-js` ruleset | `typescript-eslint` |
 | React development | `rime-react` ruleset | `react-doctor` |
 

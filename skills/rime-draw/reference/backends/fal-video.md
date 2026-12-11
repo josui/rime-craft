@@ -3,7 +3,7 @@
 draw 的**视频**能力。只接 **ByteDance Seedance 2.5**（2026-08 上 fal，Flash 档 / 1080p / 4K / Draft 是之后陆续加的）。
 认证、密钥规则、curl 用法全部沿用 [fal.md](fal.md)——本文件只讲视频**特有**的：异步队列、按秒计价、成本闸门、模型与参数。
 
-价格 / 端点 / 参数**核于 2026-12-11**（fal 模型页 + openapi schema），以 fal.ai 各模型页 Pricing 为准。视频每次都贵，**没有便宜的抽卡档**，跟图片心智不同（见下「成本闸门」）。
+端点 / 参数**核于 2026-12-11**（fal 模型页 + openapi schema）。**每秒单价在 [facts.json](../facts.json)**：`bash $DRAW/scripts/facts_check.sh seedance-flash`（标准档 `seedance`）。视频每次都贵，**没有便宜的抽卡档**，跟图片心智不同（见下「成本闸门」）。
 
 ## 图片三铁律在视频上的变化
 
@@ -45,26 +45,25 @@ draw 的**视频**能力。只接 **ByteDance Seedance 2.5**（2026-08 上 fal�
 
 ## 成本闸门（强制 · 视频专属）
 
-视频按 **token 计价**（≈ 像素 × 帧率 × 时长），fal 模型页标的 16:9 约值：
+视频按 **token 计价**（≈ 像素 × 帧率 × 时长），flash 比 standard 便宜，分辨率越高每秒越贵。`facts_check.sh` 打印的是 16:9 的每秒约值：
 
-| 档           | 480p       | 720p       | 1080p     | 4K        | 5s 480p / 5s 720p |
-| ------------ | ---------- | ---------- | --------- | --------- | ----------------- |
-| **flash**    | $0.1345/秒 | $0.3024/秒 | —         | —         | ~$0.67 / ~$1.51   |
-| **standard** | $0.2205/秒 | $0.4730/秒 | $1.164/秒 | $1.840/秒 | ~$1.10 / ~$2.37   |
+```bash
+bash $DRAW/scripts/facts_check.sh seedance-flash   # 或 seedance
+```
 
-> 更宽的画幅 token 更多、价更高；**报价时注明是 16:9 估值、以 fal 实扣为准**。
+> 更宽的画幅 token 更多、价更高（未核实）；**报价时注明是 16:9 估值、以 fal 实扣为准**。报价 = 每秒单价 × 秒数。
 
 **铁律**：
 
 1. **每次提交前报价拿 OK**——报价 = 单价 × 时长 × 档位（区别于图片只在定稿报价）。
 2. **抽卡地板 = flash / 480p / 最短时长**，绝不高档起手。升 720p/1080p/4K、加时长、换 standard 前重新报价。
-3. fal 响应体**不回带金额**，成本按上表估算。
+3. fal 响应体**不回带金额**，成本按 `facts_check.sh` 的单价估算。
 
 ## 调用：用 scripts/fal_video.sh（异步后台轮询）
 
 payload 走 **JSON 文件**（i2v 的 base64 data URI 很大，不能塞命令行）。脚本负责 submit→轮询→下载→sidecar→**自动记录到画廊**。耗时几分钟，**用 `run_in_background` 起、别让用户干等**。
 
-第 4 个参数是**估算成本 USD**（提交前按上表 `单价×时长` 算好传入，写进画廊记录）。
+第 4 个参数是**估算成本 USD**（提交前按 `facts_check.sh` 的每秒单价 × 时长算好传入，写进画廊记录）。脚本启动时会自查事实是否过期、端点是否还在。
 
 ### t2v 例
 
@@ -76,7 +75,7 @@ bash $DRAW/scripts/fal_video.sh \
   bytedance/seedance-2.5/flash/text-to-video \
   /tmp/seedance.json \
   "files/gen/<案件slug>/fal-seedance-<主体>-v1.mp4" \
-  0.67
+  <估算成本>
 ```
 
 ### i2v 例（本地静图 → 动起来）
@@ -90,7 +89,7 @@ bash $DRAW/scripts/fal_video.sh \
   bytedance/seedance-2.5/flash/image-to-video \
   /tmp/seedance.json \
   "files/gen/<案件slug>/fal-seedance-<主体>-v1.mp4" \
-  0.67
+  <估算成本>
 ```
 
 > 落盘后脚本会内置调 `record.py` 把这条记录写进同目录的 `records.json` + `_gallery.html`（视频硬卡点，无需手动记录）。

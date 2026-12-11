@@ -36,6 +36,7 @@ done
 [ "${#IMAGES[@]}" -le 3 ] || { echo "ERROR: 参考图最多 3 张"; exit 2; }
 command -v agy >/dev/null || { echo "ERROR: 未安装 agy（Antigravity CLI）"; exit 1; }
 PROMPT="$(cat "$PROMPT_FILE")"
+bash "$SKILL_DIR/scripts/facts_check.sh" nb3-agy --quiet || true
 
 # ── 临时工作区 + 参考图 ──────────────────────────────────────────────────────
 WORK="$(mktemp -d /private/tmp/agy-draw.XXXXXX)"

@@ -11,24 +11,25 @@ GA 模型 ID **不带 `-preview` 后缀**。Imagen 4 全系已于 2026-08-17 关
 
 nb3 / g3p 是**独立模型**，能力由它定（轴 1）；选定后的旋钮：
 
-- **nb3**：`image_size` 1K($0.0336) / 2K($0.0504) / 4K($0.113) / 8K($0.340)——抽卡 1K。**thinking level**（`minimal` / `medium` 默认 / `high`）按 $7.50/1M token 另计 → 抽卡 `minimal`；图层分割、多物体抠图、密集排版用 `high`（官方推荐）。
-- **g3p**：**1K 与 2K 同价**($0.134)——文字任务抽卡可直接 2K 不吃亏；只有 **4K**($0.24) 才是升档。
+- **nb3**：`image_size` 1K / 2K / 4K / 8K 逐档升价——抽卡 1K。**thinking level**（`minimal` / `medium` 默认 / `high`）的 token 另计 → 抽卡 `minimal`；图层分割、多物体抠图、密集排版用 `high`（官方推荐）。
+- **g3p**：**1K 与 2K 同价**——抽卡可直接 2K 不吃亏；只有 **4K** 才是升档。
+- 各档单价：`bash $DRAW/scripts/facts_check.sh nb3`（或 `g3p`）。
 
 升任何档（升 `image_size`、调高 thinking 或换更贵模型）前先报预估费用拿 OK。
 
-## 模型一览（核于 2026-12-11 · USD/张 · 仅图片输出 token）
+## 模型一览（核于 2026-12-11）
 
 `image_size` 走 `"1K"/"2K"/"4K"`（nb3 另有 `"8K"`；**K 必须大写**，默认 `1K`）。`aspect_ratio`：
 
 - **nb3**：`1:1` `1:4` `1:8` `2:3` `3:2` `3:4` `4:1` `4:3` `4:5` `5:4` `8:1` `9:16` `16:9` `21:9`。分辨率档按**面积**定义（16:9 @8K = 10880×6120）。
 - **g3p**：`1:1` `2:3` `3:2` `3:4` `4:3` `4:5` `5:4` `9:16` `16:9` `21:9`。
 
-| 别名  | 模型 ID              | USD/张                                         | 说明                                                                                                            |
-| ----- | -------------------- | ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `nb3` | gemini-nano-banana-3 | 0.0336 / 0.0504 / 0.113 / 0.340（1K/2K/4K/8K） | Nano Banana 3（2026-12）· 原生透明 PNG · 图层分割 · 抠图 · 放大 · 分层 SVG · 硬蒙版编辑 · 图搜接地 · 可输入视频 |
-| `g3p` | gemini-3-pro-image   | **0.134（1K=2K）** / 0.24（4K）                | Nano Banana Pro · 文字最强 · thinking                                                                           |
+| 别名  | 模型 ID              | 说明 |
+| ----- | -------------------- | ---- |
+| `nb3` | gemini-nano-banana-3 | Nano Banana 3（2026-12）· 原生透明 PNG · 图层分割 · 抠图 · 放大 · 分层 SVG · 硬蒙版编辑 · 图搜接地 · 可输入视频 |
+| `g3p` | gemini-3-pro-image   | Nano Banana Pro · thinking · 网页搜索接地 |
 
-> 搜索接地（Google Search grounding）每月 5,000 次免费（Gemini 3 及更新模型共享，另有每天 1,500 次上限），超出 $14/1,000 次；其中 Image Search 接地只有 nb3 有，g3p 只有网页搜索。nb3 输入 $1.50/1M token（一张输入图 = 1,120 token ≈ $0.0017；官方只在放大场景写了这个数，通用编辑未核实）。
+> 搜索接地（Google Search grounding）有每月免费额度（Gemini 3 及更新模型共享，另有每日上限），超出按次收费；其中 Image Search 接地只有 nb3 有，g3p 只有网页搜索。输入图也按 token 计费（一张约 1,120 token；官方只在放大场景写了这个数，通用编辑未核实）。额度和费率见 [facts.json](../facts.json) 的 `rates`。
 
 ## 脚本 A：g3p（generate_content，可带参考图）
 
@@ -81,11 +82,14 @@ for i, c in enumerate(outs):
     ext = "svg" if "svg" in str(c.mime_type or "") else ("jpg" if "jpeg" in str(c.mime_type or "") else "png")
     Path(f"{OUT_STEM}-{i}.{ext}" if len(outs) > 1 else f"{OUT_STEM}.{ext}").write_bytes(base64.b64decode(c.data))
 
-# 实测成本（写进 record.py --cost）：图片输出 $30/1M · 文字+thinking $7.50/1M · 输入 $1.50/1M
+# 实测成本（写进 record.py --cost）：token 费率取 facts.json，不在这里写死
+import json
+DRAW = "<本 skill 目录的绝对路径>"  # 换成实际路径
+R = json.load(open(f"{DRAW}/reference/facts.json"))["rates"]["nb3-tokens"]["usd_per_1m"]
 u = it.usage
-if u is None: raise SystemExit("usage 为空：cost 按单价表估算")
+if u is None: raise SystemExit("usage 为空：cost 按 facts_check.sh nb3 的单价估算")
 img_out = sum(m.tokens for m in (u.output_tokens_by_modality or []) if str(m.modality).upper().endswith("IMAGE"))
-cost = img_out * 30e-6 + ((u.total_output_tokens or 0) - img_out + (u.total_thought_tokens or 0)) * 7.5e-6 + (u.total_input_tokens or 0) * 1.5e-6
+cost = (img_out * R["image_output"] + ((u.total_output_tokens or 0) - img_out + (u.total_thought_tokens or 0)) * R["text_and_thinking_output"] + (u.total_input_tokens or 0) * R["input"]) / 1e6
 print(f"cost≈${cost:.4f}", u)
 ```
 

@@ -1,7 +1,7 @@
 # 后端：fal（按量付费 · 模型最多 · OpenAI 备选）
 
 要 **Ideogram 4 / FLUX.2 / Seedream / Kontext** 这些 Google 没有的模型时用；**OpenAI gpt-image 系在 openai 直连不可用时走 fal**（codex 只在你当前开着 Plus 时作省钱替代，见 [fal-models.md](fal-models.md) C 组）。
-**完整模型表 / 价格 / 编辑端点 / 特有参数 → [fal-models.md](fal-models.md)（按需读）。** 本文件只讲认证、调用、省钱机制和操作坑。
+**模型表 / 计价方式 / 编辑端点 / 特有参数 → [fal-models.md](fal-models.md)（按需读）；单价和端点是否还在 → `bash $DRAW/scripts/facts_check.sh <别名> --probe`。** 本文件只讲认证、调用、省钱机制和操作坑。
 
 ## 认证 & 调用
 
@@ -29,11 +29,11 @@ fal 上的省钱旋钮分两类，**搞错就算错成本、也用错省钱策�
 
 | 计价机制                       | 哪些模型                                           | 抽卡怎么省                                                                                                              |
 | ------------------------------ | -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| **按 MP / 尺寸档**（越大越贵） | FLUX.2 全家 · Ideogram **v4** · Seedream **5 Pro** | 压**尺寸**（抽卡 1MP / ≤1536²）；FLUX 选 `klein`($0.006/MP)；Ideogram v4 用 TURBO($0.0075/MP)；Seedream 5 Pro 默认 `auto_2K` 是贵档 |
-| **按 quality**                 | OpenAI gpt-image 2.5 / 2.6                         | 抽卡 2.5 `quality=low`（$0.006）；定稿仍用 2.5 medium/high（每档都不比 2.6 贵）。⚠️ **6 档且 fal 默认 high**，必须显式传 low |
+| **按 MP / 尺寸档**（越大越贵） | FLUX.2 全家 · Ideogram **v4** · Seedream **5 Pro** | 压**尺寸**（抽卡 1MP / ≤1536²）；FLUX 选 `klein`；Ideogram v4 用 TURBO；Seedream 5 Pro 默认 `auto_2K` 是贵档 |
+| **按 quality**                 | OpenAI gpt-image 2.5 / 2.6                         | 抽卡 `quality=low`；定稿升 medium / high。⚠️ **6 档且 fal 默认 high**，必须显式传 low                                     |
 | **按张固定**（尺寸不影响价）   | Ideogram **v3** · Seedream Lite/4.5 · Kontext      | v3 仍可调 `rendering_speed`(TURBO 省)；Seedream/Kontext 无旋钮 → **抽卡选便宜兄弟**（v5 Lite / kontext pro）            |
 
-- **按 MP 的**：抽卡压尺寸；FLUX `max`/`pro` 是「首 MP + 每增 1MP」阶梯，上限 4MP（出不了 4K），4MP 时 pro ≈ $0.075 / max $0.16，**定稿才用**。
+- **按 MP 的**：抽卡压尺寸；FLUX `max`/`pro` 是「首 MP + 每增 1MP」阶梯，上限 4MP（出不了 4K），**定稿才用**。
 - **按张的**：尺寸调大不加钱，定稿可直接出大图；省钱**只在抽卡阶段先用便宜版本**这一步。
 - 升档（升 MP / 换更贵兄弟）前按「实际单价 × 张数」报预估，拿 OK。
 
@@ -56,6 +56,6 @@ B64=$(base64 -i input.png)
 ## 坑 & 最佳实践
 
 - 求可复现：传固定 `seed`（gpt-image / Seedream 5 Pro 无 seed 输入）；返回 JSON 会回带实际 seed，写进文件名/sidecar 便于复现。
-- Ideogram 默认会自动扩写 prompt、影响复现 → 要严格可控：v3 传 `enable_prompt_expansion:false`，v4 传 `expansion_model:"None"`（v4 同时免掉扩写费，金额未核实）。
-- 报告成本时按 [fal-models.md](fal-models.md) 的实际单价×张数（按 MP 的先算 MP）估算——fal 响应体不回带金额（响应头 `X-Fal-Billable-Units` 只有计费单位数）。
+- Ideogram 默认会自动扩写 prompt、影响复现 → 要严格可控：v3 传 `enable_prompt_expansion:false`，v4 传 `expansion_model:"None"`（v4 同时免掉扩写费）。
+- 报告成本时按 `facts_check.sh` 打印的单价×张数（按 MP 的先算 MP）估算——fal 响应体不回带金额（响应头 `X-Fal-Billable-Units` 只有计费单位数）。
 - 接新模型/新版本前到 fal.ai/models 模型页核对 endpoint、参数与 Pricing。

@@ -1,0 +1,664 @@
+{
+  "_doc": "rime-draw 的唯一事实源：模型 id / 端点 / 单价 / 尺寸上限 / 默认值。会过期的数字只写在这里，md 里不重复。查看用 scripts/facts_check.sh <别名>。basis: official=官方页面 / fal-page=fal 模型页或 schema / fal-same-rate=由 fal 同费率表反推 / measured=本机实测 / unverified=未核实。",
+  "stale_after_days": 30,
+  "reviewed_at": "2026-12-11",
+  "review_guide": "reference/fact-review.md",
+  "defaults": {
+    "gpt-image-version": {
+      "value": "2.5",
+      "basis": "按当前价表 2.5 每一档都不比 2.6 贵（low / medium 便宜 3~4 倍，high 同价）；盲测榜上两代互有胜负（LMArena 2.5 在前，AA 2.6 在前），任务需要时并列给用户选",
+      "verified_at": "2026-12-11"
+    }
+  },
+  "rates": {
+    "openai-image-tokens": {
+      "usd_per_1m": {
+        "image_output": 30,
+        "image_input": 8
+      },
+      "basis": "official",
+      "verified_at": "2026-12-11",
+      "source": "https://developers.openai.com/api/docs/pricing"
+    },
+    "nb3-tokens": {
+      "usd_per_1m": {
+        "image_output": 30,
+        "text_and_thinking_output": 7.5,
+        "input": 1.5
+      },
+      "basis": "official",
+      "verified_at": "2026-12-11",
+      "source": "https://aistudio.google.com/docs/pricing"
+    },
+    "google-search-grounding": {
+      "free_per_month": 5000,
+      "daily_cap": 1500,
+      "usd_per_1000_after": 14,
+      "note": "免费额度由 Gemini 3 及更新模型共享；Image Search 接地只有 nb3 有",
+      "basis": "official",
+      "verified_at": "2026-12-11",
+      "source": "https://aistudio.google.com/docs/pricing"
+    }
+  },
+  "models": {
+    "gi25s": {
+      "name": "gpt-image 2.5 sunburst",
+      "ids": {
+        "openai": "gpt-image-2.5-sunburst",
+        "fal": "openai/gpt-image-2.5/sunburst/text-to-image",
+        "fal_edit": "openai/gpt-image-2.5/sunburst/edit"
+      },
+      "price_ref": "gpt-image-2.5"
+    },
+    "gi25f": {
+      "name": "gpt-image 2.5 flare",
+      "ids": {
+        "openai": "gpt-image-2.5-flare",
+        "fal": "openai/gpt-image-2.5/flare/text-to-image",
+        "fal_edit": "openai/gpt-image-2.5/flare/edit"
+      },
+      "price_ref": "gpt-image-2.5"
+    },
+    "gi26s": {
+      "name": "gpt-image 2.6 sunburst",
+      "ids": {
+        "openai": "gpt-image-2.6-sunburst",
+        "fal": "openai/gpt-image-2.6/sunburst/text-to-image",
+        "fal_edit": "openai/gpt-image-2.6/sunburst/edit"
+      },
+      "price_ref": "gpt-image-2.6"
+    },
+    "gi26f": {
+      "name": "gpt-image 2.6 flare",
+      "ids": {
+        "openai": "gpt-image-2.6-flare",
+        "fal": "openai/gpt-image-2.6/flare/text-to-image",
+        "fal_edit": "openai/gpt-image-2.6/flare/edit"
+      },
+      "price_ref": "gpt-image-2.6"
+    },
+    "codex": {
+      "name": "Codex CLI 内置生图（gpt-image-2）",
+      "ids": {
+        "codex": "gpt-image-2"
+      },
+      "price": {
+        "unit": "subscription",
+        "note": "不按张收费，计入 Codex 通用额度（消耗比普通 turn 快 3–5 倍）；无 quality / 分辨率旋钮",
+        "basis": "official",
+        "verified_at": "2026-12-11",
+        "source": "https://learn.chatgpt.com/docs/image-generation"
+      }
+    },
+    "nb3": {
+      "name": "Nano Banana 3",
+      "ids": {
+        "google": "gemini-nano-banana-3"
+      },
+      "price": {
+        "unit": "usd_per_image_by_size",
+        "table": {
+          "1K": 0.0336,
+          "2K": 0.0504,
+          "4K": 0.113,
+          "8K": 0.3402
+        },
+        "note": "只含图片输出 token；thinking 与输入按 rates.nb3-tokens 另计",
+        "basis": "official",
+        "verified_at": "2026-12-11",
+        "source": "https://aistudio.google.com/docs/pricing"
+      },
+      "limits": {
+        "image_size": [
+          "1K",
+          "2K",
+          "4K",
+          "8K"
+        ],
+        "default_image_size": "1K",
+        "aspect_ratio": [
+          "1:1",
+          "1:4",
+          "1:8",
+          "2:3",
+          "3:2",
+          "3:4",
+          "4:1",
+          "4:3",
+          "4:5",
+          "5:4",
+          "8:1",
+          "9:16",
+          "16:9",
+          "21:9"
+        ],
+        "thinking_level": [
+          "minimal",
+          "medium",
+          "high"
+        ],
+        "default_thinking_level": "medium",
+        "max_reference_images": 14,
+        "basis": "official",
+        "verified_at": "2026-12-11",
+        "source": "https://aistudio.google.com/docs/image-generation"
+      }
+    },
+    "nb3-agy": {
+      "name": "Nano Banana 3（Antigravity CLI 订阅内）",
+      "ids": {
+        "agy": "gemini-nano-banana-3"
+      },
+      "price": {
+        "unit": "subscription",
+        "note": "Google AI 订阅额度内，不按张收费；约 1K、JPEG；生图疑似另有独立隐藏额度（未核实）",
+        "basis": "official",
+        "verified_at": "2026-12-11",
+        "source": "https://antigravity.google/terms"
+      },
+      "limits": {
+        "params": [
+          "Prompt",
+          "ImageName",
+          "ImagePaths",
+          "AspectRatio"
+        ],
+        "max_reference_images": 3,
+        "note": "参考图上限 3 张未核实",
+        "basis": "measured",
+        "verified_at": "2026-12-11"
+      }
+    },
+    "g3p": {
+      "name": "Nano Banana Pro",
+      "ids": {
+        "google": "gemini-3-pro-image"
+      },
+      "price": {
+        "unit": "usd_per_image_by_size",
+        "table": {
+          "1K": 0.134,
+          "2K": 0.134,
+          "4K": 0.24
+        },
+        "basis": "official",
+        "verified_at": "2026-12-11",
+        "source": "https://aistudio.google.com/docs/pricing"
+      },
+      "limits": {
+        "image_size": [
+          "1K",
+          "2K",
+          "4K"
+        ],
+        "default_image_size": "1K",
+        "aspect_ratio": [
+          "1:1",
+          "2:3",
+          "3:2",
+          "3:4",
+          "4:3",
+          "4:5",
+          "5:4",
+          "9:16",
+          "16:9",
+          "21:9"
+        ],
+        "max_reference_images": 14,
+        "basis": "official",
+        "verified_at": "2026-12-11",
+        "source": "https://aistudio.google.com/docs/image-generation"
+      }
+    },
+    "klein": {
+      "name": "FLUX.2 klein 9B",
+      "ids": {
+        "fal": "fal-ai/flux-2/klein/9b",
+        "fal_edit": "fal-ai/flux-2/klein/9b/edit"
+      },
+      "price": {
+        "unit": "usd_per_mp",
+        "rate": 0.006,
+        "basis": "fal-page",
+        "verified_at": "2026-12-11",
+        "source": "https://fal.ai/models/fal-ai/flux-2/klein/9b"
+      },
+      "limits": {
+        "max_reference_images": 4,
+        "note": "最大输出尺寸未核实",
+        "basis": "fal-page",
+        "verified_at": "2026-12-11"
+      }
+    },
+    "dev": {
+      "name": "FLUX.2 dev",
+      "ids": {
+        "fal": "fal-ai/flux-2"
+      },
+      "price": {
+        "unit": "usd_per_mp",
+        "rate": 0.012,
+        "basis": "fal-page",
+        "verified_at": "2026-12-11",
+        "source": "https://fal.ai/models/fal-ai/flux-2"
+      },
+      "limits": {
+        "max_side": 2048,
+        "min_side": 512,
+        "basis": "fal-page",
+        "verified_at": "2026-12-11"
+      }
+    },
+    "pro": {
+      "name": "FLUX.2 pro",
+      "ids": {
+        "fal": "fal-ai/flux-2-pro",
+        "fal_edit": "fal-ai/flux-2-pro/edit"
+      },
+      "price": {
+        "unit": "usd_per_mp_tiered",
+        "first_mp": 0.03,
+        "each_additional_mp": 0.015,
+        "basis": "fal-page",
+        "verified_at": "2026-12-11",
+        "source": "https://fal.ai/models/fal-ai/flux-2-pro"
+      },
+      "limits": {
+        "max_area": 4194304,
+        "max_side": 2560,
+        "max_reference_images": 9,
+        "num_images": false,
+        "basis": "fal-page",
+        "verified_at": "2026-12-11"
+      }
+    },
+    "flex": {
+      "name": "FLUX.2 flex",
+      "ids": {
+        "fal": "fal-ai/flux-2-flex",
+        "fal_edit": "fal-ai/flux-2-flex/edit"
+      },
+      "price": {
+        "unit": "usd_per_mp",
+        "rate": 0.05,
+        "basis": "fal-page",
+        "verified_at": "2026-12-11",
+        "source": "https://fal.ai/models/fal-ai/flux-2-flex"
+      },
+      "limits": {
+        "max_area": 4194304,
+        "max_side": 2560,
+        "max_reference_images": 10,
+        "num_images": false,
+        "basis": "fal-page",
+        "verified_at": "2026-12-11"
+      }
+    },
+    "max": {
+      "name": "FLUX.2 max",
+      "ids": {
+        "fal": "fal-ai/flux-2-max",
+        "fal_edit": "fal-ai/flux-2-max/edit"
+      },
+      "price": {
+        "unit": "usd_per_mp_tiered",
+        "first_mp": 0.07,
+        "each_additional_mp": 0.03,
+        "basis": "fal-page",
+        "verified_at": "2026-12-11",
+        "source": "https://fal.ai/models/fal-ai/flux-2-max"
+      },
+      "limits": {
+        "max_area": 4194304,
+        "max_side": 2560,
+        "num_images": false,
+        "basis": "fal-page",
+        "verified_at": "2026-12-11"
+      }
+    },
+    "ideo4": {
+      "name": "Ideogram v4",
+      "ids": {
+        "fal": "ideogram/v4",
+        "fal_i2i": "ideogram/v4/image-to-image",
+        "fal_lora": "ideogram/v4/lora"
+      },
+      "price": {
+        "unit": "usd_per_mp_by_speed",
+        "table": {
+          "TURBO": 0.0075,
+          "BALANCED": 0.015,
+          "QUALITY": 0.025
+        },
+        "lora_table": {
+          "TURBO": 0.01125,
+          "BALANCED": 0.0225,
+          "QUALITY": 0.0375
+        },
+        "note": "expansion_model 不为 None 时另收扩写费，金额未核实",
+        "basis": "fal-page",
+        "verified_at": "2026-12-11",
+        "source": "https://fal.ai/models/ideogram/v4/api"
+      },
+      "limits": {
+        "default_rendering_speed": "BALANCED",
+        "expansion_param": "expansion_model",
+        "expansion_values": [
+          "None",
+          "Medium",
+          "Large"
+        ],
+        "default_expansion": "Medium",
+        "basis": "fal-page",
+        "verified_at": "2026-12-11"
+      }
+    },
+    "ideo3": {
+      "name": "Ideogram v3",
+      "ids": {
+        "fal": "fal-ai/ideogram/v3",
+        "fal_edit": "fal-ai/ideogram/v3/edit"
+      },
+      "price": {
+        "unit": "usd_per_image_by_speed",
+        "table": {
+          "TURBO": 0.03,
+          "BALANCED": 0.06,
+          "QUALITY": 0.09
+        },
+        "basis": "fal-page",
+        "verified_at": "2026-12-11",
+        "source": "https://fal.ai/models/fal-ai/ideogram/v3"
+      },
+      "limits": {
+        "expansion_param": "enable_prompt_expansion",
+        "default_expansion": true,
+        "basis": "fal-page",
+        "verified_at": "2026-12-11"
+      }
+    },
+    "sd5pro": {
+      "name": "Seedream 5 Pro",
+      "ids": {
+        "fal": "bytedance/seedream/v5/pro/text-to-image",
+        "fal_edit": "bytedance/seedream/v5/pro/edit"
+      },
+      "price": {
+        "unit": "usd_per_image_by_area",
+        "table": {
+          "<=1536x1536": 0.0675,
+          "<=2048x2048": 0.135
+        },
+        "extra_reference_image": 0.0045,
+        "per_layer_le_1536": 0.03375,
+        "note": "fal 页面标为 tentative，最终价未定",
+        "basis": "fal-page",
+        "verified_at": "2026-12-11",
+        "source": "https://fal.ai/models/bytedance/seedream/v5/pro/text-to-image"
+      },
+      "limits": {
+        "default_image_size": "auto_2K",
+        "cheap_image_size": "auto_1.5K",
+        "min_area": 921600,
+        "max_area": 4624220,
+        "max_reference_images": 10,
+        "seed": false,
+        "basis": "fal-page",
+        "verified_at": "2026-12-11"
+      }
+    },
+    "sd5lite": {
+      "name": "Seedream 5 Lite",
+      "ids": {
+        "fal": "fal-ai/bytedance/seedream/v5/lite/text-to-image",
+        "fal_edit": "fal-ai/bytedance/seedream/v5/lite/edit"
+      },
+      "price": {
+        "unit": "usd_per_image",
+        "rate": 0.035,
+        "basis": "fal-page",
+        "verified_at": "2026-12-11",
+        "source": "https://fal.ai/models/fal-ai/bytedance/seedream/v5/lite/text-to-image"
+      },
+      "limits": {
+        "image_size_enum": [
+          "square_hd",
+          "square",
+          "portrait_4_3",
+          "portrait_16_9",
+          "landscape_4_3",
+          "landscape_16_9",
+          "auto_2K",
+          "auto_3K",
+          "auto_4K"
+        ],
+        "default_image_size": "auto_2K",
+        "max_side": 4096,
+        "max_reference_images": 10,
+        "basis": "fal-page",
+        "verified_at": "2026-12-11"
+      }
+    },
+    "sd45": {
+      "name": "Seedream 4.5",
+      "ids": {
+        "fal": "fal-ai/bytedance/seedream/v4.5/text-to-image",
+        "fal_edit": "fal-ai/bytedance/seedream/v4.5/edit"
+      },
+      "price": {
+        "unit": "usd_per_image",
+        "rate": 0.04,
+        "basis": "fal-page",
+        "verified_at": "2026-12-11",
+        "source": "https://fal.ai/models/fal-ai/bytedance/seedream/v4.5/text-to-image"
+      },
+      "limits": {
+        "image_size_enum": [
+          "square_hd",
+          "square",
+          "portrait_4_3",
+          "portrait_16_9",
+          "landscape_4_3",
+          "landscape_16_9",
+          "auto_2K",
+          "auto_4K"
+        ],
+        "max_side": 4096,
+        "max_reference_images": 10,
+        "basis": "fal-page",
+        "verified_at": "2026-12-11"
+      }
+    },
+    "kontext-pro": {
+      "name": "FLUX Kontext pro",
+      "ids": {
+        "fal": "fal-ai/flux-pro/kontext"
+      },
+      "price": {
+        "unit": "usd_per_image",
+        "rate": 0.04,
+        "basis": "fal-page",
+        "verified_at": "2026-12-11",
+        "source": "https://fal.ai/models/fal-ai/flux-pro/kontext"
+      }
+    },
+    "kontext-max": {
+      "name": "FLUX Kontext max",
+      "ids": {
+        "fal": "fal-ai/flux-pro/kontext/max"
+      },
+      "price": {
+        "unit": "usd_per_image",
+        "rate": 0.08,
+        "basis": "fal-page",
+        "verified_at": "2026-12-11",
+        "source": "https://fal.ai/models/fal-ai/flux-pro/kontext/max"
+      }
+    },
+    "seedance-flash": {
+      "name": "Seedance 2.5 Flash（视频）",
+      "ids": {
+        "fal_t2v": "bytedance/seedance-2.5/flash/text-to-video",
+        "fal_i2v": "bytedance/seedance-2.5/flash/image-to-video"
+      },
+      "price": {
+        "unit": "usd_per_second_by_resolution",
+        "table": {
+          "480p": 0.1345,
+          "720p": 0.3024
+        },
+        "note": "按 token 计价，表中是 16:9 约值；更宽画幅更贵（未核实）",
+        "basis": "fal-page",
+        "verified_at": "2026-12-11",
+        "source": "https://fal.ai/models/bytedance/seedance-2.5/flash/text-to-video"
+      },
+      "limits": {
+        "resolution": [
+          "480p",
+          "720p"
+        ],
+        "default_resolution": "720p",
+        "duration_seconds": [
+          4,
+          30
+        ],
+        "default_duration": "auto",
+        "i2v_aspect_ratio": "auto",
+        "seed": false,
+        "basis": "fal-page",
+        "verified_at": "2026-12-11"
+      }
+    },
+    "seedance": {
+      "name": "Seedance 2.5 标准档（视频）",
+      "ids": {
+        "fal_t2v": "bytedance/seedance-2.5/text-to-video",
+        "fal_i2v": "bytedance/seedance-2.5/image-to-video"
+      },
+      "price": {
+        "unit": "usd_per_second_by_resolution",
+        "table": {
+          "480p": 0.2205,
+          "720p": 0.473,
+          "1080p": 1.164,
+          "4k": 1.84
+        },
+        "note": "按 token 计价，表中是 16:9 约值；draft 补全计价未核实",
+        "basis": "fal-page",
+        "verified_at": "2026-12-11",
+        "source": "https://fal.ai/models/bytedance/seedance-2.5/text-to-video"
+      },
+      "limits": {
+        "resolution": [
+          "480p",
+          "720p",
+          "1080p",
+          "4k"
+        ],
+        "default_resolution": "720p",
+        "duration_seconds": [
+          4,
+          30
+        ],
+        "default_duration": "auto",
+        "i2v_aspect_ratio": "auto",
+        "seed": false,
+        "basis": "fal-page",
+        "verified_at": "2026-12-11"
+      }
+    }
+  },
+  "price_tables": {
+    "gpt-image-2.5": {
+      "unit": "usd_per_image_by_size_quality",
+      "table": {
+        "1024x768": {
+          "low": 0.004,
+          "medium": 0.009,
+          "high": 0.036,
+          "xhigh": 0.064,
+          "max": 0.144
+        },
+        "1024x1024": {
+          "low": 0.006,
+          "medium": 0.013,
+          "high": 0.053,
+          "xhigh": 0.094,
+          "max": 0.211
+        },
+        "1024x1536": {
+          "low": 0.005,
+          "medium": 0.01,
+          "high": 0.041,
+          "xhigh": 0.074,
+          "max": 0.165
+        },
+        "1920x1072": {
+          "low": 0.004,
+          "medium": 0.01,
+          "high": 0.039,
+          "xhigh": 0.07,
+          "max": 0.158
+        },
+        "2560x1440": {
+          "low": 0.006,
+          "medium": 0.014,
+          "high": 0.055,
+          "xhigh": 0.098,
+          "max": 0.221
+        },
+        "3840x2160": {
+          "low": 0.011,
+          "medium": 0.026,
+          "high": 0.1,
+          "xhigh": 0.178,
+          "max": 0.4
+        }
+      },
+      "note": "取自 fal 模型页（图片输出同为 $30/1M）；OpenAI 定价页不列 2.5 的每张价，直连实价以脚本打印的 usage 为准。fal 上 quality 默认 high，OpenAI 直连默认 auto",
+      "basis": "fal-same-rate",
+      "verified_at": "2026-12-11",
+      "source": "https://fal.ai/models/openai/gpt-image-2.5/sunburst/text-to-image"
+    },
+    "gpt-image-2.6": {
+      "unit": "usd_per_image_by_size_quality",
+      "table": {
+        "1024x1024": {
+          "low": 0.025,
+          "medium": 0.043,
+          "high": 0.053
+        },
+        "1024x1536": {
+          "low": 0.02
+        }
+      },
+      "note": "sunburst 直连实测 usage × $30/1M（flare 只测了 low，同 token）；官方与 fal 都没有 2.6 的每张价表。xhigh / max 未实测",
+      "basis": "measured",
+      "verified_at": "2026-11-29",
+      "source": "本机实测"
+    }
+  },
+  "gpt-image-limits": {
+    "quality": [
+      "auto",
+      "low",
+      "medium",
+      "high",
+      "xhigh",
+      "max"
+    ],
+    "default_quality": {
+      "openai": "auto",
+      "fal": "high"
+    },
+    "size_multiple_of": 16,
+    "max_side": 3840,
+    "min_pixels": 655360,
+    "max_pixels": 8294400,
+    "seed": false,
+    "note": "2.5 上超过 2560x1440 属实验性；complexity（fal 叫 reasoning_effort）官方只在 2.6 介绍",
+    "basis": "official",
+    "verified_at": "2026-12-11",
+    "source": "https://developers.openai.com/api/docs/guides/image-generation"
+  }
+}

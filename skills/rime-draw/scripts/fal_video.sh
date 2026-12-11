@@ -26,6 +26,9 @@ set -a; . ~/.config/api/.env; set +a
 
 mkdir -p "$(dirname "$OUT")"
 
+# 0) 事实是否过期 + 端点是否还在（免费 schema GET，只提醒不拦截）
+bash "$SKILL_DIR/scripts/facts_check.sh" "$MODEL_ID" --probe --quiet || true
+
 # 1) 提交到队列
 SUB=$(curl -s -X POST "https://queue.fal.run/$MODEL_ID" \
   -H "Authorization: Key $FAL_API_KEY" -H "Content-Type: application/json" \

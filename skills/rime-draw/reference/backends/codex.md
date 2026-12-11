@@ -4,7 +4,7 @@
 
 走 ChatGPT 订阅额度（订阅本身付费，生图不按张另收，但计入 Codex 通用额度，消耗比普通 turn 快 3–5 倍）。`image_generation` 功能为 stable 且已启用。
 
-> **两轴里的定位**：订阅内不按量计费、且**无任何消费旋钮**（quality 锁定、无分辨率档）。但**订阅是间歇的（用户只偶尔开 Plus）**，所以它是 OpenAI 的**省钱可选档、非首选**——OpenAI 默认走 [openai 直连](openai.md)（不可用时 fal），仅当用户当前开着 Plus 时才用它。要更高质量（更高分辨率/精确排版）时它升不了档——属轴 1 **换模型**：改走 **google 的 Nano Banana Pro** 或 **fal**。
+> **两轴里的定位**：订阅内不按量计费、且**无任何消费旋钮**（quality 锁定、无分辨率档）。但**订阅是间歇的（用户只偶尔开 Plus）**，所以它是 OpenAI 的**省钱可选档、非首选**——OpenAI 默认走 [openai 直连](openai.md)（不可用时 fal），仅当用户当前开着 Plus 时才用它。要更高分辨率、透明底或可调 quality 时它升不了档——属轴 1 **换模型**，按 [model-selection.md](../model-selection.md) 选（gpt-image 2.5 / 2.6 走 openai 直连或 fal）。
 
 **命令**（prompt 必须走 stdin；`-i` 是可变参数，prompt 当参数传会被当成图片而失败）：
 

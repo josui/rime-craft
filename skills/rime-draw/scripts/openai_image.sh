@@ -3,16 +3,17 @@
 #
 # 用法（prompt 走文件，避免长 prompt 撑爆命令行）:
 #   bash openai_image.sh gen  --prompt-file /tmp/p.txt --out files/gen/<案件>/openai-gi25-foo-v1.png \
-#        [--model sunburst|flare|<完整id>] [--quality low|medium|high|xhigh|max] [--size 1024x1024] [-n 1] \
+#        [--model sunburst|flare|<完整id>] [--gen 2.5|2.6] [--quality low|medium|high|xhigh|max] [--size 1024x1024] [-n 1] \
 #        [--complexity low|medium|high] [--background transparent|opaque|auto] [--yes]
 #   bash openai_image.sh edit --prompt-file /tmp/p.txt --out <out.png> --image ref.png [--image ref2.png] [--mask m.png] ...
 #
 # 设计要点（与 fal 后端的关键区别）:
 #   1. quality 默认 low。升档必须显式传 + --yes。
-#   2. 别名 sunburst / flare 一律展开成 2.5：按下面的价表，2.5 在每一档都不比 2.6 贵
-#      （low / medium 便宜 3~4 倍，high 同价），所以不按 quality 换代。
-#      要 2.6（complexity、更新一代）时 --model 传完整 id。complexity 不影响价格，不传 = API 默认 high。
-#   3. 响应带 usage.output_tokens → ×$30/1M 得**真实成本**，不是估算（fal 不回带 cost）。
+#   2. 脚本不判断「哪一代更好」：别名 sunburst / flare 的代数取 reference/facts.json 的
+#      defaults.gpt-image-version（带依据和核实日期），用 --gen 2.5|2.6 或完整 id 覆盖。
+#      complexity 不影响价格，不传 = API 默认 high。
+#   2b. 估价表也只在 facts.json（price_tables），脚本里不存数字。
+#   3. 响应带 usage.output_tokens → × 图片输出费率（facts.json）得**真实成本**，不是估算。
 #   4. key 只经 openai-req 使用，本脚本拿不到也不打印。
 set -euo pipefail
 
@@ -26,31 +27,13 @@ check_req() {
   "$OPENAI_REQ" status | grep -q 'KEY: FOUND' || { echo "ERROR: 钥匙串里没有 openai-api-key（见 tools/openai-req/README.md）"; exit 3; }
 }
 
-# ── 每张估价表（$/张）────────────────────────────────────────────────────────
-# 2.5：取自 fal 模型页的每张价表（图片输出同为 $30/1M，核于 2026-12-11）；
-#      OpenAI 定价页现已不列 2.5 的每张价，直连实价以 usage 为准。
-# 2.6：sunburst 实测于 2026-11-29（flare 仅 low 实测，同 token），官方无每张价表。
-# sunburst 与 flare 的 token 单价相同。表外组合 → 返回空，实测由 usage 反推。
+# ── 事实源：估价表与默认代数都读 reference/facts.json ───────────────────────
+FACTS="$SKILL_DIR/reference/facts.json"
 price_of() {  # $1=model  $2=size  $3=quality  → 每张 USD，未知返回空
-  case "${1#gpt-image-}" in
-    2.5-*)
-      case "$3:$2" in
-        low:1024x768)  echo 0.004 ;; medium:1024x768)  echo 0.009 ;; high:1024x768)  echo 0.036 ;; xhigh:1024x768)  echo 0.064 ;; max:1024x768)  echo 0.144 ;;
-        low:1024x1024) echo 0.006 ;; medium:1024x1024) echo 0.013 ;; high:1024x1024) echo 0.053 ;; xhigh:1024x1024) echo 0.094 ;; max:1024x1024) echo 0.211 ;;
-        low:1024x1536) echo 0.005 ;; medium:1024x1536) echo 0.010 ;; high:1024x1536) echo 0.041 ;; xhigh:1024x1536) echo 0.074 ;; max:1024x1536) echo 0.165 ;;
-        low:1920x1072) echo 0.004 ;; medium:1920x1072) echo 0.010 ;; high:1920x1072) echo 0.039 ;; xhigh:1920x1072) echo 0.070 ;; max:1920x1072) echo 0.158 ;;
-        low:2560x1440) echo 0.006 ;; medium:2560x1440) echo 0.014 ;; high:2560x1440) echo 0.055 ;; xhigh:2560x1440) echo 0.098 ;; max:2560x1440) echo 0.221 ;;
-        low:3840x2160) echo 0.011 ;; medium:3840x2160) echo 0.026 ;; high:3840x2160) echo 0.100 ;; xhigh:3840x2160) echo 0.178 ;; max:3840x2160) echo 0.400 ;;
-        *) echo "" ;;
-      esac ;;
-    2.6-*)
-      case "$3:$2" in
-        low:1024x1024) echo 0.025 ;; medium:1024x1024) echo 0.043 ;; high:1024x1024) echo 0.053 ;;
-        low:1024x1536) echo 0.020 ;;
-        *) echo "" ;;
-      esac ;;
-    *) echo "" ;;
-  esac
+  local gen; gen="$(printf '%s' "$1" | sed -n 's/^gpt-image-\([0-9.]*\)-.*/\1/p')"
+  [ -n "$gen" ] || { echo ""; return; }
+  jq -r --arg t "gpt-image-$gen" --arg s "$2" --arg q "$3" \
+    '.price_tables[$t].table[$s][$q] // empty' "$FACTS" 2>/dev/null || echo ""
 }
 
 MODE="${1:?用法: openai_image.sh gen|edit ...}"; shift
@@ -59,12 +42,13 @@ MODEL="sunburst"
 QUALITY="low"          # ← 抽卡档兜底。API 自身默认 auto（可落到最贵档），这里刻意压低
 SIZE="1024x1024"
 N=1
-OUT=""; PROMPT_FILE=""; MASK=""; BACKGROUND=""; COMPLEXITY=""; YES=0
+OUT=""; PROMPT_FILE=""; MASK=""; BACKGROUND=""; COMPLEXITY=""; YES=0; GEN=""
 IMAGES=()
 
 while [ $# -gt 0 ]; do
   case "$1" in
     --model)   MODEL="$2"; shift 2 ;;
+    --gen)     GEN="$2"; shift 2 ;;
     --complexity) COMPLEXITY="$2"; shift 2 ;;
     --background) BACKGROUND="$2"; shift 2 ;;
     --quality) QUALITY="$2"; shift 2 ;;
@@ -79,10 +63,18 @@ while [ $# -gt 0 ]; do
   esac
 done
 
-# 别名展开：一律 2.5（每档都不比 2.6 贵）；要 2.6 传完整 id
+# 别名展开：代数取 --gen，否则取 facts.json 的默认（附依据，不是「新版更好」）
 case "$MODEL" in
-  sunburst|flare) MODEL="gpt-image-2.5-$MODEL" ;;
+  sunburst|flare)
+    if [ -z "$GEN" ]; then
+      GEN="$(jq -r '.defaults["gpt-image-version"].value // empty' "$FACTS" 2>/dev/null || true)"
+      [ -n "$GEN" ] || { echo "ERROR: facts.json 里没有 gpt-image 的默认代数，请用 --gen 2.5|2.6 指定"; exit 1; }
+      echo "gen: ${GEN}（默认，核于 $(jq -r '.defaults["gpt-image-version"].verified_at' "$FACTS")：$(jq -r '.defaults["gpt-image-version"].basis' "$FACTS")）"
+    fi
+    MODEL="gpt-image-$GEN-$MODEL" ;;
+  *) [ -z "$GEN" ] || { echo "ERROR: --gen 只能配别名 sunburst / flare，完整 id 已含代数"; exit 1; } ;;
 esac
+bash "$SKILL_DIR/scripts/facts_check.sh" || true
 # 尺寸：宽高必须是 16 的倍数（官方约束；1920x1080 不合法，用 1920x1072）
 case "$SIZE" in
   *x*)
@@ -155,11 +147,12 @@ for i in $(seq 0 $((COUNT - 1))); do
   SAVED+=("$DEST")
 done
 
-# ── 真实成本：usage.output_tokens × $30/1M（fal 做不到这步）────────────────
+# ── 真实成本：usage.output_tokens × 图片输出费率（取 facts.json）──────────────
 OUT_TOK=$(jq -r '.usage.output_tokens // empty' "$RESP")
 IN_TOK=$(jq -r '.usage.input_tokens // empty' "$RESP")
 if [ -n "$OUT_TOK" ]; then
-  COST=$(awk -v o="$OUT_TOK" 'BEGIN{printf "%.4f", o*30/1000000}')
+  RATE="$(jq -r '.rates["openai-image-tokens"].usd_per_1m.image_output // 30' "$FACTS" 2>/dev/null || echo 30)"
+  COST=$(awk -v o="$OUT_TOK" -v r="$RATE" 'BEGIN{printf "%.4f", o*r/1000000}')
   PER=$(awk -v c="$COST" -v n="$COUNT" 'BEGIN{printf "%.4f", c/n}')
   echo "usage: in=$IN_TOK out=$OUT_TOK → 实际 \$${COST}（${COUNT} 张，\$$PER/张）"
 else

@@ -18,6 +18,7 @@ Claude Code plugin for project lifecycle management and AI-assisted development 
 | [rime-react](skills/rime-react/) | React component development ruleset (21 rules) |
 | [rime-review](skills/rime-review/) | Code & skill quality review (diff / branch / whole-file / skill; C0–C6 + S1–S7 dimensions) |
 | [rime-prose](skills/rime-prose/) | Chinese/Japanese writing review and drafting (de-AI-ify, naturalness fixes, minimal edits that add nothing the original lacks) |
+| [rime-draw](skills/rime-draw/) | Image / video generation and editing (openai / codex / agy / google / fal backends; cost-tiered drafts, per-directory gallery records) |
 
 ### Commands
 

@@ -1,7 +1,7 @@
 {
   "name": "rime-craft",
   "version": "1.17.0",
-  "description": "Project lifecycle management: task/phase status flow, automatic session continuity, code & skill quality review, Chinese/Japanese writing review, CSS architecture conventions, JS/TS rules, dashboard visualization",
+  "description": "Project lifecycle management: task/phase status flow, automatic session continuity, code & skill quality review, Chinese/Japanese writing review, image/video generation, CSS architecture conventions, JS/TS rules, dashboard visualization",
   "author": {
     "name": "bing"
   }

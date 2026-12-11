@@ -1,9 +1,9 @@
 # fal 视频：Seedance 2.5（配合 [fal.md](fal.md) 用）
 
-draw 的**视频**能力。只接 **ByteDance Seedance 2.5**（fal 上 2026-11 上线）。
+draw 的**视频**能力。只接 **ByteDance Seedance 2.5**（2026-08 上 fal，Flash 档 / 1080p / 4K / Draft 是之后陆续加的）。
 认证、密钥规则、curl 用法全部沿用 [fal.md](fal.md)——本文件只讲视频**特有**的：异步队列、按秒计价、成本闸门、模型与参数。
 
-价格 / 端点 / 参数**核于 2026-11-29**（fal 模型页 + openapi schema），以 fal.ai 各模型页 Pricing 为准。视频每次都贵，**没有便宜的抽卡档**，跟图片心智不同（见下「成本闸门」）。
+价格 / 端点 / 参数**核于 2026-12-11**（fal 模型页 + openapi schema），以 fal.ai 各模型页 Pricing 为准。视频每次都贵，**没有便宜的抽卡档**，跟图片心智不同（见下「成本闸门」）。
 
 ## 图片三铁律在视频上的变化
 
@@ -26,7 +26,7 @@ draw 的**视频**能力。只接 **ByteDance Seedance 2.5**（fal 上 2026-11 �
 | i2v 标准档           | `bytedance/seedance-2.5/image-to-video`       | `image_url`（+prompt） |
 
 > **flash vs standard**：flash 更快更便宜但**封顶 720p**；standard 多出 **1080p / 4K** 与 `draft` 模式。抽卡走 flash。
-> 各端点另有 `bytedance/seedance-2.5/us/...` 美国托管版，现价相同，不用。
+> 各端点另有 `bytedance/seedance-2.5/us/...` 美国托管版（fal 官方文章主推这组），现价相同，本 skill 用不带 `us` 的。
 
 ## 参数
 
@@ -37,9 +37,9 @@ draw 的**视频**能力。只接 **ByteDance Seedance 2.5**（fal 上 2026-11 �
 | `end_image_url`  | string                                          | —       | i2v 可选结束帧，视频从起始帧过渡到它                                            |
 | `resolution`     | flash `480p`/`720p`；standard 另有 `1080p`/`4k` | `720p`  | **抽卡设 `480p`**                                                               |
 | `duration`       | **字符串** `"4"`–`"30"` 或 `"auto"`             | `auto`  | ⚠️ **必须显式给秒数**（auto 可能出到 30s），抽卡 `"4"`/`"5"`；脚本拒收缺省/auto |
-| `aspect_ratio`   | `auto`/`21:9`/`16:9`/`4:3`/`1:1`/`3:4`/`9:16`   | `auto`  | i2v 跟随静图                                                                    |
-| `generate_audio` | bool                                            | `true`  | 原生音频（含对口型日语台词），**不额外计费**                                    |
-| `draft`          | bool（仅 standard）                             | `false` | 先出 480p 预览 + `draft_id`，14 天内补成 1080p/4K（按全价另计）                 |
+| `aspect_ratio`   | `auto`/`21:9`/`16:9`/`4:3`/`1:1`/`3:4`/`9:16`   | `auto`  | 七个值只对 t2v；**i2v 固定 `auto`**（跟随静图，传别的会被拒）                   |
+| `generate_audio` | bool                                            | `true`  | 原生音频（含对口型台词；日语未核实），**不额外计费**                                    |
+| `draft`          | bool（仅 standard）                             | `false` | 先出 480p 预览 + `draft_id`，14 天内补成 1080p/4K（补全计价未核实）                 |
 
 > **无 `seed` 输入**——不能锁种子复现；结果 JSON 仍回带实际 seed，只作记录。
 
@@ -58,7 +58,7 @@ draw 的**视频**能力。只接 **ByteDance Seedance 2.5**（fal 上 2026-11 �
 
 1. **每次提交前报价拿 OK**——报价 = 单价 × 时长 × 档位（区别于图片只在定稿报价）。
 2. **抽卡地板 = flash / 480p / 最短时长**，绝不高档起手。升 720p/1080p/4K、加时长、换 standard 前重新报价。
-3. fal 响应**不回带 cost**，成本按上表估算。
+3. fal 响应体**不回带金额**，成本按上表估算。
 
 ## 调用：用 scripts/fal_video.sh（异步后台轮询）
 
@@ -93,7 +93,7 @@ bash $DRAW/scripts/fal_video.sh \
   0.67
 ```
 
-> 落盘后脚本会内置调 `record.py` 把这条记录写进同目录的 `records.json` + `_gallery.html`（视频硬卡点，无需 advisor 手动记录）。
+> 落盘后脚本会内置调 `record.py` 把这条记录写进同目录的 `records.json` + `_gallery.html`（视频硬卡点，无需手动记录）。
 
 > **draw 串联工作流**：先用图片后端（FLUX/Ideogram/Nano Banana…）出一张满意的静图，再把它喂给 i2v 让画面动起来——这是最自然的用法。
 
@@ -101,9 +101,9 @@ bash $DRAW/scripts/fal_video.sh \
 
 - 提交 `POST https://queue.fal.run/<model-id>`，响应回带 `request_id` / `status_url` / `response_url`。
 - 轮询 `status_url`：`IN_QUEUE` / `IN_PROGRESS` / `COMPLETED`；脚本每 10s 查一次，封顶 ~10 分钟超时。
-- `COMPLETED` 后取 `response_url`，视频在 `result.video.url` → curl 下载落盘。
+- `COMPLETED` 后取 `response_url`，视频在响应的 `.video.url`（顶层，无 `result` 包裹）→ curl 下载落盘。
 
 ## 不做（YAGNI · 要了再加）
 
-- reference-to-video（最多 30 图 + 10 视频 + 10 音频，`@Image1` 标签语法另一套）、视频编辑 / 延长。
+- reference-to-video（标准档最多 30 图 + 10 视频 + 10 音频，Flash 档 10 / 5 / 5；`@Image1` 标签语法另一套）、视频编辑 / 延长。
 - 其它 fal 视频模型（Kling / MiniMax H3 / Veo / Wan）——管线通用，加一行 model-id 即可，但当前不文档化。

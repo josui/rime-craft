@@ -16,19 +16,19 @@ nb3 / g3p 是**独立模型**，能力由它定（轴 1）；选定后的旋钮�
 
 升任何档（升 `image_size`、调高 thinking 或换更贵模型）前先报预估费用拿 OK。
 
-## 模型一览（核于 2026-12-09 · USD/张 · 仅图片输出 token）
+## 模型一览（核于 2026-12-11 · USD/张 · 仅图片输出 token）
 
 `image_size` 走 `"1K"/"2K"/"4K"`（nb3 另有 `"8K"`；**K 必须大写**，默认 `1K`）。`aspect_ratio`：
 
 - **nb3**：`1:1` `1:4` `1:8` `2:3` `3:2` `3:4` `4:1` `4:3` `4:5` `5:4` `8:1` `9:16` `16:9` `21:9`。分辨率档按**面积**定义（16:9 @8K = 10880×6120）。
-- **g3p**：`1:1` `3:4` `4:3` `9:16` `16:9`。
+- **g3p**：`1:1` `2:3` `3:2` `3:4` `4:3` `4:5` `5:4` `9:16` `16:9` `21:9`。
 
 | 别名  | 模型 ID              | USD/张                                         | 说明                                                                                                            |
 | ----- | -------------------- | ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
 | `nb3` | gemini-nano-banana-3 | 0.0336 / 0.0504 / 0.113 / 0.340（1K/2K/4K/8K） | Nano Banana 3（2026-12）· 原生透明 PNG · 图层分割 · 抠图 · 放大 · 分层 SVG · 硬蒙版编辑 · 图搜接地 · 可输入视频 |
 | `g3p` | gemini-3-pro-image   | **0.134（1K=2K）** / 0.24（4K）                | Nano Banana Pro · 文字最强 · thinking                                                                           |
 
-> 图搜接地（Google Search grounding）每月 5,000 次免费，超出 $14/1,000 次。nb3 输入 $1.50/1M token（一张输入图 = 1,120 token ≈ $0.0017）。
+> 搜索接地（Google Search grounding）每月 5,000 次免费（Gemini 3 及更新模型共享，另有每天 1,500 次上限），超出 $14/1,000 次；其中 Image Search 接地只有 nb3 有，g3p 只有网页搜索。nb3 输入 $1.50/1M token（一张输入图 = 1,120 token ≈ $0.0017；官方只在放大场景写了这个数，通用编辑未核实）。
 
 ## 脚本 A：g3p（generate_content，可带参考图）
 
@@ -53,7 +53,7 @@ for part in r.candidates[0].content.parts:
 
 ## 脚本 B：nb3（Interactions API · v1beta）
 
-nb3 一律走 Interactions API：透明 / 图层 / 抠图 / 放大 / SVG / 蒙版**只在 `v1beta` 的 Interactions 上可用**。参数放 `response_format` 和 `generation_config`（dict），**不用**脚本 A 的 `types.ImageConfig`，两套别混。需 `google-genai` 带 `client.interactions`（3.8.0 已确认有）。
+nb3 一律走 Interactions API：透明 / 图层 / 抠图 / 放大 / SVG / 蒙版**只有 nb3 + `v1beta` 可用**（`generateContent` 也有对应的 `imageConfig` 字段，本 skill 统一用 Interactions）。参数放 `response_format` 和 `generation_config`（dict），**不用**脚本 A 的 `types.ImageConfig`，两套别混。需 `google-genai` 带 `client.interactions`（3.8.0 已确认有）。
 
 ```python
 import base64
@@ -91,7 +91,7 @@ print(f"cost≈${cost:.4f}", u)
 
 > 成本那段的 usage 字段名取自 SDK 类型定义，**未实测**：第一次跑先 `print(u)` 对一下 `total_output_tokens` 是否已含 thinking，再信这个数。
 
-### nb3 专属任务（文档核于 2026-12-09，均**未实测**）
+### nb3 专属任务（文档核于 2026-12-11，均**未实测**）
 
 | 任务       | 怎么开                                                                                                | 要点                                                                                                                                                                                                                                                      |
 | ---------- | ----------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -113,4 +113,4 @@ print(f"cost≈${cost:.4f}", u)
 set -a; . ~/.config/api/.env; set +a; uv run --no-project --with 'google-genai>=3.8' python3 /tmp/draw_google.py
 ```
 
-> 依赖由 `uv run --with` 临时提供（有缓存，不装进全局）；本机 python3 是 uv 管理的 externally-managed 环境，`pip install` 会被拒。422/404 时到 aistudio.google.com/docs/models 核对 ID。脚本 A 的 i2i/编辑 + 参考图场景下 `image_size="2K"` 偶被忽略退回 1K（看返回是否生效），第三方 proxy 要确认 `image_config` 被透传。
+> 依赖由 `uv run --with` 临时提供（有缓存，不装进全局）；本机 python3 是 uv 管理的 externally-managed 环境，`pip install` 会被拒。422/404 时到 aistudio.google.com/docs/models 核对 ID。脚本 A 的 i2i/编辑 + 参考图场景下 `image_size="2K"` 偶被忽略退回 1K（社区报告，未核实；看返回是否生效），第三方 proxy 要确认 `image_config` 被透传。

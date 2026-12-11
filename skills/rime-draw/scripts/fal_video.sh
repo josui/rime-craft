@@ -4,17 +4,17 @@
 # 用法（payload 走文件，避免 i2v 的 base64 data URI 撑爆命令行）:
 #   bash fal_video.sh <model-id> <payload.json> <out.mp4> [估算成本USD]
 # 例:
-#   bash fal_video.sh bytedance/seedance-2.5/flash/text-to-video /tmp/p.json files/gen/foo/fal-seedance-bar-v1.mp4 0.54
+#   bash fal_video.sh bytedance/seedance-2.5/flash/text-to-video /tmp/p.json files/gen/foo/fal-seedance-bar-v1.mp4 0.67
 #
 # 设计成可后台跑（耗时几分钟）：用 run_in_background 起本脚本，完成自带通知。
 # 密钥：单命令内从 ~/.config/api/.env 临时 source $FAL_API_KEY，绝不打印值。
-# 落盘后内置调 record.py 记录到画廊（视频的硬卡点，区别于图片靠 advisor 纪律）。
+# 落盘后内置调 record.py 记录到画廊（视频的硬卡点）。
 set -euo pipefail
 
 MODEL_ID="${1:?model-id required, e.g. bytedance/seedance-2.5/flash/text-to-video}"
 PAYLOAD_FILE="${2:?payload json file required}"
 OUT="${3:?output .mp4 path required}"
-COST="${4:-0}"  # 估算成本 USD（advisor 提交前算好传入）
+COST="${4:-0}"  # 估算成本 USD（提交前按单价×时长算好传入）
 SKILL_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 # 时长闸门：Seedance 2.5 的 duration 默认 auto、上限 30s，不显式给秒数就无法报价

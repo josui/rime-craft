@@ -31,5 +31,5 @@ files/gen/<案件slug>/
 - `_gallery.html` 是静态薄壳，`fetch` 读 JSON；`file://` 下被 CORS 拦，看图用 `python -m http.server`。
 - 记录字段（扁平）：`prompt / model / backend / type(image|video) / aspect|size|quality|resolution|duration|seed / cost_usd / output / generated_at / feedback`。
 - 删除某个图/视频后，下次记录时 `record.py` 自动清理对应的失效记录。
-- 视频由 `fal_video.sh` 落盘后**内置调用** record.py（硬卡点）；图片三后端在生成流程里**手动调** record.py（见 SKILL.md 强制步骤）。
+- 视频由 `fal_video.sh` 落盘后**内置调用** record.py（硬卡点）；图片的 openai / agy 两个脚本同样内置调用，codex / google / fal 内联出图在生成流程里**手动调** record.py（见 SKILL.md 强制步骤）。
 - 另：视频还会写一份同名 `.json` sidecar（model / request_id / seed / 参数）便于精确复现，与画廊记录互不冲突。

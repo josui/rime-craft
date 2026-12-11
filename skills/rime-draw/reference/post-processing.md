@@ -15,7 +15,7 @@
 
 ### 单色 logo → 亮度抠图（干净）
 
-`scripts/bg_remove.py <src> <dst> [--lo 120] [--hi 205]`
+`uv run --no-project --with pillow python3 $DRAW/scripts/bg_remove.py <src> <dst> [--lo 120] [--hi 205]`（本机 python3 没装 Pillow，由 uv 临时提供）
 
 - 暗色文字=不透明，亮色背景=透明，中间线性羽化。
 - 自动检测文字色，半透明边缘统一上该色（不留灰边）。
@@ -29,9 +29,9 @@
 - 要透明 → 走上面 Nano Banana 3
 - nb3 不可用时：chroma 背景生成 → 色键抠（边缘有色边风险）
 
-### gpt-image 的「透明」＝棋盘格
+### 经 OpenRouter 的 gpt-image「透明」＝棋盘格
 
-经 OpenRouter 指定透明时，它会把透明棋盘格**当成图案画出来**。
+openai 直连用 `--background transparent` 能出真透明（见 [openai.md](backends/openai.md)）。经 OpenRouter 指定透明时，它会把透明棋盘格**当成图案画出来**。
 把那个棋盘格（亮灰/白）当作背景用亮度抠图抠掉即可。
 
 ## 图层分割

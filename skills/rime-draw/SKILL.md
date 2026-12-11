@@ -21,7 +21,7 @@ description: 实际渲染输出图片或视频（生成 / 参考图编辑 / 背�
 | **fal**    | `grep -qE '^(export )?FAL_API_KEY=' ~/.config/api/.env && echo SET`    |
 | **google** | `grep -qE '^(export )?GOOGLE_API_KEY=' ~/.config/api/.env && echo SET` |
 | **codex**  | `command -v codex` 存在，且用户明说当前开着 Plus                       |
-| **agy**    | `command -v agy` 存在，且 `agy usage` 能输出额度（已登录 Ultra）       |
+| **agy**    | `command -v agy` 存在，且 `agy usage` 能输出额度（已登录；套餐以用户说的为准） |
 
 ## 成本心智：两个轴（先懂这个，全程贯穿）
 
@@ -33,12 +33,11 @@ description: 实际渲染输出图片或视频（生成 / 参考图编辑 / 背�
 
 > ⚠️ **最易错的点**：很多看似「升档」的动作其实是**换模型（轴 1）**，不是调旋钮（轴 2）——`nb3→g3p`、`klein→max`、`Lite→4.5→5 Pro` 全是换模型、换能力、换价位。把两件事分清，报价才不会乱。
 
-### 消费旋钮速查（轴 2 · 事实核实于 2026-11-29，Nano Banana 3 为 2026-12-09，FLUX/Ideogram/Kontext 为 2026-06-12）
+### 消费旋钮速查（轴 2 · 事实核实于 2026-12-11）
 
 | 模型族                                                | 轴 2 旋钮                      | 🎰 抽卡默认           | 🏆 定稿升                                |
 | ----------------------------------------------------- | ------------------------------ | --------------------- | ---------------------------------------- |
-| **gpt-image 2.5→2.6**（sunburst / flare）             | `quality` **6 档**（版本随档） | 2.5 low · 1024²       | 2.6 medium/high ~7–9× · xhigh/max 未实测 |
-| **GPT Image 1 mini**（fal）                           | `quality`                      | low · 1024²           | medium / high                            |
+| **gpt-image 2.5**（sunburst / flare；2.6 可选） | `quality` **6 档** | low · 1024² | medium ~2× / high ~9×（xhigh ~16× / max ~35×，直连未实测） |
 | **Nano Banana 3** nb3                                 | `image_size` + thinking level  | 1K · thinking minimal | 2K / 4K / 8K（~1.5× / 3.4× / 10×）       |
 | **Nano Banana Pro** g3p                               | `image_size`                   | **1K（或 2K 同价）**  | 4K（~1.8×）                              |
 | **Seedream 5 Pro**                                    | 尺寸档                         | ≤1536²（`auto_1.5K`） | 2K（2×）                                 |
@@ -59,15 +58,15 @@ description: 实际渲染输出图片或视频（生成 / 参考图编辑 / 背�
 
 ### 2. 选后端（先按机器过滤 · 再按模型归属）
 
-后端能唯一确定就**自动定、不打扰**（Google 系 → agy 可用且只要约 1K 就 agy，否则 google；fal 独有 → fal）。**OpenAI gpt-image**：openai 可用就走 openai（脚本按 quality 自动选 2.5 / 2.6），否则走 fal；用户明说开着 Plus 时可改 codex（订阅内免费）——这一种情况用 `AskUserQuestion` 问一次，**选项 description 必须带单价**。
+后端能唯一确定就**自动定、不打扰**（Google 系 → agy 可用且只要约 1K 就 agy，否则 google；fal 独有 → fal）。**OpenAI gpt-image**：openai 可用就走 openai（脚本默认 2.5，要 2.6 传完整 id），否则走 fal；用户明说开着 Plus 时可改 codex（订阅内免费）——这一种情况用 `AskUserQuestion` 问一次，**选项 description 必须带单价**。
 
 | 后端       | 成本                                               | 模型                                                                     | 场景                                                |
 | ---------- | -------------------------------------------------- | ------------------------------------------------------------------------ | --------------------------------------------------- |
-| **openai** | 按量付费（1024²：抽卡 $0.006 / 定稿 $0.043~0.053） | **gpt-image 2.5（抽卡）/ 2.6（定稿）sunburst / flare**                   | OpenAI 默认                                         |
+| **openai** | 按量付费（1024²：抽卡 $0.006 / 定稿 $0.013~0.053） | **gpt-image 2.5 sunburst / flare**（2.6 传完整 id） | OpenAI 默认 |
 | **codex**  | 订阅内·不额外计费（要开着 Plus）                   | gpt-image-2(CLI 内置)                                                    | OpenAI 的**省钱可选档**——仅开着 Plus 时，**非首选** |
 | **agy**    | Ultra 订阅内·不额外计费                            | Nano Banana 3（约 1K·只有比例 + ≤3 张参考图）                            | nb3 的**省钱/批量草稿档**——抽卡、比例试探、参考图改稿 |
 | **google** | 按量付费（约 $0.034~0.34/张）                      | Nano Banana 3 / Pro                                                      | 2K/4K/8K、透明、图层、放大、g3p                     |
-| **fal**    | 按量付费（抽卡 $0.006~0.06 / 定稿可至 $0.2~0.75）  | Ideogram4 / FLUX.2 全家族 / Seedream / Kontext / **OpenAI gpt-image 系** | fal 独有模型 + openai 不可用时的 OpenAI             |
+| **fal** | 按量付费（抽卡 $0.006~0.07 / 定稿可至 $0.2~0.4） | Ideogram4 / FLUX.2 全家族 / Seedream / Kontext / **OpenAI gpt-image 系** | fal 独有模型 + openai 不可用时的 OpenAI |
 
 **后端归属**：
 
@@ -131,9 +130,9 @@ description: 实际渲染输出图片或视频（生成 / 参考图编辑 / 背�
 
 ### 9. 定稿升档（仅当用户挑中某张并要放大 / 出成品）
 
-只对**用户点名的那一张**升，不要整批升。升档动作分两类（对照第 2 节「最易错的点」）：
+只对**用户点名的那一张**升，不要整批升。升档动作分三类（对照「成本心智」节的「最易错的点」）：
 
-- **拧旋钮**（同模型）：quality low→high（gpt-image 低档 2.5、升档自动换 2.6，构图会变；xhigh/max **未实测：先出 1 张读实测再决定批量**）、image_size 1K→4K、升 MP。⚠️ 只有 **fal 能锁 `seed`** 保证「放大不变样」；**OpenAI(gpt-image) / Gemini 无 seed**，升档会重抽、构图可能变——**提前告知用户**，别让他以为只是放大。
+- **拧旋钮**（同模型）：quality low→high（gpt-image 默认都在 2.5 内升档；xhigh/max 与 2.6 各档直连**未实测：先出 1 张读实测再决定批量**）、image_size 1K→4K、升 MP。⚠️ 只有 **fal 能锁 `seed`** 保证「放大不变样」；**OpenAI(gpt-image) 无 seed，Gemini 也按无 seed 处理（未核实）**，升档会重抽、构图可能变——**提前告知用户**，别让他以为只是放大。
 - **直接放大**（Nano Banana 3 `upscale` · 见 [google.md](reference/backends/google.md)）：把**选中的那张原图**（任何模型出的都行）放到 2K/4K/8K，构图不变、细节会被补，不是重抽。gpt-image / Gemini 的图想「只放大」走这条。
 - **换强模型**（轴 1）：klein→max、nb3→g3p、Lite→5 Pro——换模型会变样，不是单纯放大。
 
@@ -154,7 +153,7 @@ description: 实际渲染输出图片或视频（生成 / 参考图编辑 / 背�
 ## 铁则
 
 - **先查凭据过滤后端**：查不到凭据的后端连模型都别提。
-- **默认抽卡档**：有旋钮拧最低、没旋钮选便宜兄弟，绝不高档起手。⚠️ **gpt-image 的 API 默认是 `high`**，`openai_image.sh` 已压到 low，别绕过脚本直接 curl。
+- **默认抽卡档**：有旋钮拧最低、没旋钮选便宜兄弟，绝不高档起手。⚠️ **gpt-image 的 OpenAI API 默认是 `auto`（可落到最贵档；fal 上默认 `high`）**，`openai_image.sh` 已压到 low，别绕过脚本直接 curl。
 - **升定稿档前必须报价拿 OK**：low→high、1K→4K、klein→max、nb3→g3p 都是数倍跳价。
 - **「升档」分清是拧旋钮还是换模型**：拧旋钮=同模型重出、只有 fal 可锁 seed；Nano Banana 3 upscale=原图放大、构图不变；换模型=换能力会变样。
 - **生成前先给用户看 prompt + 方向、拿到 OK 再生成**（除非用户说直接生成）。
@@ -164,7 +163,7 @@ description: 实际渲染输出图片或视频（生成 / 参考图编辑 / 背�
 - codex 的 prompt 必须走 **stdin**（`-i` 是可变参数会把 prompt 吞掉）；prompt 开头加免确认句。
 - fal 用 **curl**（python urllib 在这台 Mac 上 SSL 校验失败），auth header 是 `Authorization: Key $FAL_API_KEY`（`Key` 前缀非 `Bearer`）。
 - **视频例外于图片心智**：异步队列(后台跑)、按秒计价**无抽卡档、每次提交前都报价**、抽卡地板 flash/480p/显式最短时长、落盘 `.mp4` 进 `files/gen/`（详见 [fal-video.md](reference/backends/fal-video.md)）。
-- **落盘必记画廊**：成功出图/出片后调 `record.py`（视频由 fal_video.sh 自动、图片手动），写进 `files/gen/<案件>/` 的 `records.json`+`_gallery.html`。
+- **落盘必记画廊**：成功出图/出片后调 `record.py`（openai / agy / 视频三个脚本自动，codex / google / fal 图片手动），写进 `files/gen/<案件>/` 的 `records.json`+`_gallery.html`。
 
 ## 用例
 

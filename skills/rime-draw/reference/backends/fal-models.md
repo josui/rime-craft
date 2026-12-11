@@ -1,6 +1,6 @@
 # fal 模型明细（配合 [fal.md](fal.md) 用）
 
-价格以 fal.ai 各模型页 Pricing 为准；FLUX.2 / Ideogram / Kontext / Seedream Lite·4.5 核于 2026-06-12，Seedream 5 Pro 与 C 组核于 2026-11-29。**用前先认计价机制**（见 fal.md「抽卡省钱」表）：A 组按 MP / 尺寸档、B 组按张固定。
+价格以 fal.ai 各模型页 Pricing 为准，全部核于 2026-12-11。**用前先认计价机制**（见 fal.md「抽卡省钱」表）：A 组按 MP / 尺寸档、B 组按张固定。
 
 ## A 组 · 按 MP 计价（尺寸越大越贵）
 
@@ -16,19 +16,19 @@
 | flex      | `fal-ai/flux-2-flex`     | $0.05/MP            | $0.05    | 可调 steps/guidance·**文字最强**       |
 | **max**   | `fal-ai/flux-2-max`      | 首 $0.07 +增 $0.03  | $0.07    | 最高质·含高级编辑                      |
 
-> 4K(≈15MP) 估算：klein $0.09 / dev $0.18 / pro $0.24 / flex $0.75 / max $0.49。**steps/guidance 不影响价**（只影响质量），计价纯按 MP。
+> **尺寸上限**：pro / flex / max 文生图最大 4MP（单边 ≤ 2560），dev 单边 ≤ 2048——**出不了 4K**（klein 上限未核实）。4MP 估算：dev $0.048 / pro $0.075 / flex $0.20 / max $0.16。**steps/guidance 不影响价**（只影响质量），计价纯按 MP。
 
 ### Ideogram v4（按 MP × rendering_speed）
 
-model-id `ideogram/v4`（**无 `fal-ai/` 前缀**）。native 2K + 原生透明 + 文字强；JSON prompt + bounding box 满血。
+model-id `ideogram/v4`（**无 `fal-ai/` 前缀**）。native 2K + 原生透明 + 文字强；JSON prompt + bounding box 满血（这句能力描述未核实，fal schema 里没有透明参数）。
 
-| rendering_speed  | $/MP |
-| ---------------- | ---- |
-| TURBO            | 0.03 |
-| BALANCED（默认） | 0.06 |
-| QUALITY          | 0.10 |
+| rendering_speed  | $/MP   | 2048² 整张 |
+| ---------------- | ------ | ---------- |
+| TURBO            | 0.0075 | 0.03       |
+| BALANCED（默认） | 0.015  | 0.06       |
+| QUALITY          | 0.025  | 0.10       |
 
-> prompt expansion 开启额外 **+$0.03 flat**（也影响复现，严格可控时设 false）。LoRA 变体 `ideogram/v4/lora` 更贵：TURBO 0.045 / BALANCED 0.09 / QUALITY 0.15 每 MP。
+> prompt 扩写由 `expansion_model`（`None` / `Medium` 默认 / `Large`）控制，开着另收扩写费（金额未核实，旧记为 +$0.03），也影响复现——严格可控或要省这笔时传 `"None"`。LoRA 变体 `ideogram/v4/lora` 更贵：TURBO 0.01125 / BALANCED 0.0225 / QUALITY 0.0375 每 MP（2048² 整张 0.045 / 0.09 / 0.15）。
 
 ### Seedream 5 Pro（按尺寸档）
 
@@ -39,7 +39,7 @@ model-id `bytedance/seedream/v5/pro/text-to-image`（**无 `fal-ai/` 前缀**）
 | ≤ 1536×1536 | 0.0675 |
 | ≤ 2048×2048 | 0.135  |
 
-> ⚠️ `image_size` **默认 `auto_2K`（贵档）**——抽卡显式传 `auto_1.5K` 或 ≤1536² 的对象。编辑时第 2 张起每张参考图 +$0.0045。分层输出按层计价（≤1536² $0.03375/层）。
+> ⚠️ `image_size` **默认 `auto_2K`（贵档）**——抽卡显式传 `auto_1.5K` 或 ≤1536² 的对象。编辑时第 2 张起每张参考图 +$0.0045。分层输出按层计价（≤1536² $0.03375/层）。fal 页面把这组价格标为 tentative（最终价未定）。
 
 ## B 组 · 按张固定（尺寸不影响单价）
 
@@ -59,10 +59,10 @@ model-id `fal-ai/ideogram/v3`。edit / 扩图 / 换背景端点齐全。
 
 | 别名        | model-id                                          | $/张  | 分辨率上限          |
 | ----------- | ------------------------------------------------- | ----- | ------------------- |
-| **v5 Lite** | `fal-ai/bytedance/seedream/v5/lite/text-to-image` | 0.035 | 3072²（~9MP）       |
+| **v5 Lite** | `fal-ai/bytedance/seedream/v5/lite/text-to-image` | 0.035 | 4096²（`auto_4K`）  |
 | v4.5        | `fal-ai/bytedance/seedream/v4.5/text-to-image`    | 0.04  | **native 4K 4096²** |
 
-> ⚠️ **要 4K 走 v4.5**（不是 Lite——Lite 只到 3072²）。v5 Lite / v4.5 的 `image_size` 只接受对象（5 Pro 另接枚举，见 A 组）。角色一致性好，最多 14 张参考图；生成前会先推理 + web search。
+> **两者都能出 4K**（Lite 的 schema 已加 `auto_3K` / `auto_4K`；它的 README 还写着 3072²，以 schema 为准）。`image_size` 接受对象或枚举：`square_hd`…`landscape_16_9`、`auto_2K`、`auto_4K`（Lite 另有 `auto_3K`，默认 `auto_2K`）。角色一致性好，edit 端点最多 10 张参考图（超出只取最后 10 张）；生成前会先推理 + web search。
 
 ### Kontext（对话式编辑：追加指令迭代，不用重写 prompt）
 
@@ -73,20 +73,20 @@ model-id `fal-ai/ideogram/v3`。edit / 扩图 / 换背景端点齐全。
 
 ## C 组 · OpenAI gpt-image 系（旋钮 = `quality`）
 
-fal 也托管 OpenAI 全系——**OpenAI 生图默认就走这里**（始终可用、无需订阅；codex 只在你当前开着 Plus 时作省钱替代，订阅内免计费）。走 fal 只需 `FAL_KEY`，不必自己过 OpenAI org verification（fal 代调）。旋钮是 `quality`(low/med/high) + 尺寸，按 token 计，**fal 比 OpenAI 直连略加价**。
+fal 也托管 OpenAI gpt-image 2 / 2.5 / 2.6——**OpenAI 生图默认走 [openai 直连](openai.md)，直连不可用时走这里**（codex 只在你当前开着 Plus 时作省钱替代，订阅内免计费）。走 fal 只需 `$FAL_API_KEY`，不必自己过 OpenAI org verification（fal 代调）。旋钮是 `quality`（6 档）+ 尺寸，按 token 计，**图片 token 费率与 OpenAI 直连相同**（输入 $8 / 输出 $30 每 1M）。
 
 | 别名      | model-id                                      | quality 旋钮价                                                         | 编辑端点                             |
 | --------- | --------------------------------------------- | ---------------------------------------------------------------------- | ------------------------------------ |
-| **gi25s** | `openai/gpt-image-2.5/sunburst/text-to-image` | low(1024²) $0.006（**抽卡用这代**）· high $0.211（核于 06-12）         | `openai/gpt-image-2.5/sunburst/edit` |
-| **gi25f** | `openai/gpt-image-2.5/flare/text-to-image`    | 同 2.5 sunburst                                                        | `openai/gpt-image-2.5/flare/edit`    |
-| **gi26s** | `openai/gpt-image-2.6/sunburst/text-to-image` | OpenAI 实测 1024²：low $0.025 · med $0.043 · high $0.053（fal 略加价） | `openai/gpt-image-2.6/sunburst/edit` |
-| **gi26f** | `openai/gpt-image-2.6/flare/text-to-image`    | 同 sunburst（**两者同价**）                                            | `openai/gpt-image-2.6/flare/edit`    |
-| gi1m      | `fal-ai/gpt-image-1-mini`                     | **low $0.005(1024²)/$0.006(其他)** · med $0.011/$0.015（核于 06-12）   | `fal-ai/gpt-image-1-mini/edit`       |
+| **gi25s** | `openai/gpt-image-2.5/sunburst/text-to-image` | 1024²：low $0.006（**抽卡**）· medium $0.013 · high $0.053 · xhigh $0.094 · max $0.211 | `openai/gpt-image-2.5/sunburst/edit` |
+| **gi25f** | `openai/gpt-image-2.5/flare/text-to-image`    | 同 2.5 sunburst                                                                         | `openai/gpt-image-2.5/flare/edit`    |
+| **gi26s** | `openai/gpt-image-2.6/sunburst/text-to-image` | fal 无每张价表；参考 OpenAI 直连实测 1024²：low $0.025 · med $0.043 · high $0.053（未核实） | `openai/gpt-image-2.6/sunburst/edit` |
+| **gi26f** | `openai/gpt-image-2.6/flare/text-to-image`    | 同 2.6 sunburst（token 单价相同）                                                       | `openai/gpt-image-2.6/flare/edit`    |
 
-> **版本按档选**（同 openai 直连）：抽卡 **2.5 low**，定稿 **2.6 medium/high**（各档取更便宜的一代）。细节多的构图与多轮精修走 **sunburst**，要快走 **flare**——同价，**别为省钱在两者间切**。
-> ⚠️ `quality` 6 档（`auto/low/medium/high/xhigh/max`）且**默认 `high`**——抽卡必须显式传 `quality=low`。`xhigh`/`max` 与非 1024² 尺寸未实测，先出 1 张读 fal 实扣再批量。
-> fal 把 OpenAI 的 `complexity` 叫 **`reasoning_effort`**（low/medium/high，默认 high，不影响价）；`image_size` 默认 `landscape_4_3`，要方图显式传。另有 `output_format=svg/gif`、编辑端 `markup_image_url`（标注改图）。
-> 抽卡最省是 **gi1m low($0.005)**，能力不够再上 gi25 low。参考图走 `image_urls`。**gpt-image 全系无 `seed`**。
+> `fal-ai/gpt-image-1-mini` 已下线（2026-12-11 查 404）；fal 上 OpenAI 系抽卡最省就是 **gi25 low（$0.006）**。
+> **默认用 2.5**（同 openai 直连）：2.5 在每一档都不比 2.6 贵，抽卡 **2.5 low**，定稿 **2.5 medium/high**；要 2.6 的能力（`reasoning_effort`、svg、标注改图）再换。细节多的构图与多轮精修走 **sunburst**，要快走 **flare**——token 单价相同，**别为省钱在两者间切**。其它尺寸的每张价见 [openai.md](openai.md) 的 2.5 表（同一张表）。
+> ⚠️ `quality` 6 档（`auto/low/medium/high/xhigh/max`）且 fal 上**默认 `high`**——抽卡必须显式传 `quality=low`；`auto` 的花费可到 max 档。宽高必须是 16 的倍数（1920×1080 会被生成为 1920×1072）。
+> fal 把 OpenAI 的 `complexity` 叫 **`reasoning_effort`**（仅 2.6；low/medium/high，默认 high，不影响价）；`image_size` 默认 `landscape_4_3`，要方图显式传。2.6 另有 `output_format=svg/gif`、编辑端 `markup_image_url`（标注改图）。
+> 参考图走 `image_urls`（最多 16 张）。**gpt-image 全系无 `seed`**。
 
 ## 编辑 / 参考图端点（t2i 路径后加 `/edit`）
 
@@ -104,11 +104,11 @@ fal 也托管 OpenAI 全系——**OpenAI 生图默认就走这里**（始终可
 | Seedream 5 Lite 编辑 | `fal-ai/bytedance/seedream/v5/lite/edit` | `image_urls` 数组（最多 10 张） |
 | Seedream 4.5 编辑    | `fal-ai/bytedance/seedream/v4.5/edit`    | `image_urls` 数组（最多 10 张） |
 
-> Ideogram 4 edit 端点尚未确认，编辑暂用 v3。
+> Ideogram 4 有图生图端点 `ideogram/v4/image-to-image`（`image_url` + `strength`，无 mask）；要蒙版局部重绘仍用 v3 edit。
 
 ## 特有参数速查
 
-- **Ideogram**：`rendering_speed`(TURBO/BALANCED/QUALITY)、`style`(AUTO/GENERAL/REALISTIC/DESIGN)、`style_preset`、`expand_prompt`(默认 true·会改写 prompt·v4 还 +$0.03)、`negative_prompt`、`image_urls`(风格参考)。
+- **Ideogram**：`rendering_speed`(TURBO/BALANCED/QUALITY) 两代都有。prompt 扩写：**v3 `enable_prompt_expansion`**（默认 true）/ **v4 `expansion_model`**（`None`/`Medium` 默认/`Large`，开着另收费）——都会改写 prompt。`style`(AUTO/GENERAL/REALISTIC/DESIGN)、`style_preset`、`negative_prompt`、`image_urls`(风格参考) **只有 v3 有**。
 - **FLUX.2 flex**：`num_inference_steps`(28)、`guidance_scale`(3.5)、`output_format`(jpeg/png)、`safety_tolerance`(1-5)——均不影响计价。
-- **Seedream**：`num_images`(1-6)、`enhance_prompt_mode`(standard/fast)。
-- 共性：`prompt`、`num_images`、`seed`、`output_format`、`enable_safety_checker`。
+- **Seedream**：`num_images`(1-6)；`enhance_prompt_mode`(standard/fast) 只有 5 Pro 有。
+- 多数模型有 `prompt`、`num_images`、`seed`、`output_format`、`enable_safety_checker`，例外：FLUX.2 pro / flex / max 文生图无 `num_images`；Seedream 5 Pro 与 gpt-image 无 `seed`；Kontext 无 `enable_safety_checker`（只有 `safety_tolerance` 1-6）。

@@ -1,8 +1,8 @@
 # 后端：agy（Antigravity CLI · Ultra 订阅内 · 省钱/批量草稿档）
 
-走用户 Google AI Ultra 订阅里 Antigravity 的额度，不按量扣费。服务端生图模型是 **Nano Banana 3**（2026-12-08 起灰度，会话库模型字段 `gemini-nano-banana-3`），但 agy 的 `generate_image` 只开放 4 个参数：`Prompt` / `ImageName` / `ImagePaths`（参考图，≤3 张）/ `AspectRatio`。
+走用户 Google AI Ultra 订阅里 Antigravity 的额度，不按量扣费。服务端生图模型是 **Nano Banana 3**（2026-12-08 起灰度，会话库模型字段 `gemini-nano-banana-3`），但 agy 的 `generate_image` 只开放 4 个参数：`Prompt` / `ImageName` / `ImagePaths`（参考图，≤3 张，上限未核实）/ `AspectRatio`。
 
-> **两轴里的定位**：同是 nb3，但**无任何消费旋钮**——没有 `image_size`（固定约 1K：16:9 → 1344×756）、没有 thinking level、不能透明 / 图层 / 抠图 / 放大。所以它是 nb3 的**省钱·批量草稿档**：抽卡、比例试探、参考图改稿都先走它。要 **2K/4K/8K、透明 PNG、图层分割、upscale、g3p** → 回 [google](google.md)（API 按量），属第 9 步升档，照常先报价。
+> **两轴里的定位**：同是 nb3，但**无任何消费旋钮**——没有 `image_size`（固定约 1K：16:9 → 1344×756）、没有 thinking level，也没有透明 / 图层 / 抠图 / 放大的参数（官方博客称可在 prompt 里要透明底、抠主体，未实测；输出是 JPEG）。所以它是 nb3 的**省钱·批量草稿档**：抽卡、比例试探、参考图改稿都先走它。要 **2K/4K/8K、透明 PNG、图层分割、upscale、g3p** → 回 [google](google.md)（API 按量），属第 9 步升档，照常先报价。
 
 **条款**：Antigravity 条款 §6 + FAQ 明确允许「不改动的 agy 无头模式（`agy -p`）被其他工具当工具/子 agent 调用」；禁止抽 OAuth token 直连、当裸模型代理、多人共享账号。所以**只经 `agy_image.sh` 调**，别绕。
 
@@ -27,6 +27,6 @@ bash $DRAW/scripts/agy_image.sh --prompt-file /tmp/draw_prompt.txt \
 
 ## 额度与坑
 
-- 额度和 Gemini 模型共用，5 小时刷新 + 周上限：`agy usage` 查看。生图可能另有隐藏额度（antigravity-cli issue #2424 #2455 #1248），撞上就回 google API。
-- 子 agent 出错 agy 会自动重试（最多 3 次），脚本挡不住；同一次跑出多张时会 `WARN` 报张数。
+- 5 小时刷新 + 周上限：`agy usage` 查看。生图疑似另有独立的隐藏额度、不显示在 usage 里（google-antigravity/antigravity-cli issue #2455 #1680，未核实），撞上就回 google API。
+- 子 agent 出错 agy 会自动重试（最多 3 次，未核实），脚本挡不住；同一次跑出多张时会 `WARN` 报张数。
 - 出图带 SynthID 隐形水印 + Google 签名的 C2PA 元数据，无可见水印。

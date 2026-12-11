@@ -9,8 +9,9 @@
 #
 # 设计要点（与 fal 后端的关键区别）:
 #   1. quality 默认 low。升档必须显式传 + --yes。
-#   2. 版本按 quality 自动选（各档取更便宜的一代）：low → 2.5（抽卡），medium 以上 → 2.6（定稿）。
-#      --model 传完整 id 可强制版本。complexity 仅 2.6 有，不影响价格，不传 = API 默认 high。
+#   2. 别名 sunburst / flare 一律展开成 2.5：按下面的价表，2.5 在每一档都不比 2.6 贵
+#      （low / medium 便宜 3~4 倍，high 同价），所以不按 quality 换代。
+#      要 2.6（complexity、更新一代）时 --model 传完整 id。complexity 不影响价格，不传 = API 默认 high。
 #   3. 响应带 usage.output_tokens → ×$30/1M 得**真实成本**，不是估算（fal 不回带 cost）。
 #   4. key 只经 openai-req 使用，本脚本拿不到也不打印。
 set -euo pipefail
@@ -26,18 +27,20 @@ check_req() {
 }
 
 # ── 每张估价表（$/张）────────────────────────────────────────────────────────
-# 2.5：官方表，核于 2026-09-09。2.6：sunburst 实测于 2026-11-29（flare 仅 low 实测，同 token）。
-# sunburst 与 flare 同价。表外组合 → 返回空，实测由 usage 反推。
+# 2.5：取自 fal 模型页的每张价表（图片输出同为 $30/1M，核于 2026-12-11）；
+#      OpenAI 定价页现已不列 2.5 的每张价，直连实价以 usage 为准。
+# 2.6：sunburst 实测于 2026-11-29（flare 仅 low 实测，同 token），官方无每张价表。
+# sunburst 与 flare 的 token 单价相同。表外组合 → 返回空，实测由 usage 反推。
 price_of() {  # $1=model  $2=size  $3=quality  → 每张 USD，未知返回空
   case "${1#gpt-image-}" in
     2.5-*)
       case "$3:$2" in
-        low:1024x768)  echo 0.005 ;; medium:1024x768)  echo 0.037 ;; high:1024x768)  echo 0.145 ;;
-        low:1024x1024) echo 0.006 ;; medium:1024x1024) echo 0.053 ;; high:1024x1024) echo 0.211 ;;
-        low:1024x1536) echo 0.005 ;; medium:1024x1536) echo 0.042 ;; high:1024x1536) echo 0.165 ;;
-        low:1920x1080) echo 0.005 ;; medium:1920x1080) echo 0.040 ;; high:1920x1080) echo 0.158 ;;
-        low:2560x1440) echo 0.007 ;; medium:2560x1440) echo 0.056 ;; high:2560x1440) echo 0.222 ;;
-        low:3840x2160) echo 0.012 ;; medium:3840x2160) echo 0.101 ;; high:3840x2160) echo 0.401 ;;
+        low:1024x768)  echo 0.004 ;; medium:1024x768)  echo 0.009 ;; high:1024x768)  echo 0.036 ;; xhigh:1024x768)  echo 0.064 ;; max:1024x768)  echo 0.144 ;;
+        low:1024x1024) echo 0.006 ;; medium:1024x1024) echo 0.013 ;; high:1024x1024) echo 0.053 ;; xhigh:1024x1024) echo 0.094 ;; max:1024x1024) echo 0.211 ;;
+        low:1024x1536) echo 0.005 ;; medium:1024x1536) echo 0.010 ;; high:1024x1536) echo 0.041 ;; xhigh:1024x1536) echo 0.074 ;; max:1024x1536) echo 0.165 ;;
+        low:1920x1072) echo 0.004 ;; medium:1920x1072) echo 0.010 ;; high:1920x1072) echo 0.039 ;; xhigh:1920x1072) echo 0.070 ;; max:1920x1072) echo 0.158 ;;
+        low:2560x1440) echo 0.006 ;; medium:2560x1440) echo 0.014 ;; high:2560x1440) echo 0.055 ;; xhigh:2560x1440) echo 0.098 ;; max:2560x1440) echo 0.221 ;;
+        low:3840x2160) echo 0.011 ;; medium:3840x2160) echo 0.026 ;; high:3840x2160) echo 0.100 ;; xhigh:3840x2160) echo 0.178 ;; max:3840x2160) echo 0.400 ;;
         *) echo "" ;;
       esac ;;
     2.6-*)
@@ -53,7 +56,7 @@ price_of() {  # $1=model  $2=size  $3=quality  → 每张 USD，未知返回空
 MODE="${1:?用法: openai_image.sh gen|edit ...}"; shift
 
 MODEL="sunburst"
-QUALITY="low"          # ← 抽卡档兜底。API 自身默认 high，这里刻意压低
+QUALITY="low"          # ← 抽卡档兜底。API 自身默认 auto（可落到最贵档），这里刻意压低
 SIZE="1024x1024"
 N=1
 OUT=""; PROMPT_FILE=""; MASK=""; BACKGROUND=""; COMPLEXITY=""; YES=0
@@ -76,10 +79,18 @@ while [ $# -gt 0 ]; do
   esac
 done
 
-# 别名展开：版本按 quality 选（low → 2.5 抽卡，其余 → 2.6 定稿）
-if [ "$QUALITY" = "low" ]; then VER="2.5"; else VER="2.6"; fi
+# 别名展开：一律 2.5（每档都不比 2.6 贵）；要 2.6 传完整 id
 case "$MODEL" in
-  sunburst|flare) MODEL="gpt-image-$VER-$MODEL" ;;
+  sunburst|flare) MODEL="gpt-image-2.5-$MODEL" ;;
+esac
+# 尺寸：宽高必须是 16 的倍数（官方约束；1920x1080 不合法，用 1920x1072）
+case "$SIZE" in
+  *x*)
+    SW="${SIZE%x*}"; SH="${SIZE#*x}"
+    case "$SW$SH" in
+      *[!0-9]*|"") ;;
+      *) [ $((SW % 16)) -eq 0 ] && [ $((SH % 16)) -eq 0 ] || { echo "ERROR: --size 宽高必须是 16 的倍数（当前 ${SIZE}）"; exit 1; } ;;
+    esac ;;
 esac
 case "$MODEL" in
   gpt-image-2.6-*) ;;

@@ -1,6 +1,6 @@
 # PRD Template
 
-The PRD is the project's product positioning and spec description. **Write the PRD before starting work.**
+The PRD is the project's product positioning and spec description. **Start it as a draft**; in a project with a UI, it settles once the user has seen mockups.
 
 Task status is managed by `.rime/tasks.json`; the PRD is narrative-only.
 

@@ -149,6 +149,8 @@ Execute by complexity tier:
 | medium | Clear goal but path needs confirming | grill-me converges the design → spec → subtasks, iterate while implementing |
 | large | Multi-file changes, new features, architecture changes, tech selection | grill-me converges the design → spec (with `## Task N` sections) → rime-sdd orchestrates execution |
 
+**Settle requirements on mockups**: the PRD and interaction design start as drafts. In a project with a UI, show mockups early and settle requirements while reviewing them; changes they surface are normal iteration — ask the user → record the decision → update the PRD and interaction design.
+
 ### Evidence First
 
 Don't guess by reasoning — get the facts before acting.

@@ -86,7 +86,7 @@ Choose the needed documents based on project size and type.
 
 File naming: `{project}-{type}.md`. Templates → [reference/doc-templates.md](reference/doc-templates.md)
 
-**PRD first**: write the PRD before starting work.
+**PRD as a draft**: start the PRD and interaction design as drafts; in a project with a UI, requirements settle once the user has seen mockups (rime-flow › "Settle requirements on mockups").
 
 After creating the documents, write a "Documents" map into the bottom of `.claude/rules/local.md` (list only the documents actually created). Details in [reference/agents-md.md](reference/agents-md.md)
 

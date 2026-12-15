@@ -31,6 +31,12 @@ Claude Code plugin for project lifecycle management and AI-assisted development 
 | [rime-tweet](commands/rime-tweet.md) | Read X/Twitter post content |
 | [rime-review](commands/rime-review.md) | Review code or skill quality (diff / branch / file / skill) |
 
+### MCP servers
+
+| Name | Description |
+| ---- | ----------- |
+| x-read | Remote X/Twitter reader (`read_tweet` / `read_thread` / `read_long_text`; GitHub sign-in on first use) |
+
 ### Hooks
 
 | Event | Description |

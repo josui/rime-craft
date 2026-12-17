@@ -7,7 +7,7 @@
 # Default OUTFILE: <resolved .rime>/sdd/$SDD_SLUG/task-<N>-brief.md
 # (.rime location resolved by sdd-workspace — in a linked worktree this is the
 # main checkout's .rime/, not the worktree's)
-# (per rime task — export SDD_SLUG first, see sdd-workspace; runs for
+# (per rime task — set SDD_SLUG inline, e.g. SDD_SLUG=0042 task-brief …; see sdd-workspace; runs for
 # different rime tasks in the same working tree never collide).
 set -euo pipefail
 

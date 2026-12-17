@@ -16,7 +16,7 @@
 # (hash of the package content, so a re-review after fixes gets a fresh file).
 # (.rime location resolved by sdd-workspace — in a linked worktree this is the
 # main checkout's .rime/, not the worktree's)
-# (per rime task — export SDD_SLUG first, see sdd-workspace.)
+# (per rime task — set SDD_SLUG inline, e.g. SDD_SLUG=0042 review-package …; see sdd-workspace.)
 set -euo pipefail
 
 usage() {

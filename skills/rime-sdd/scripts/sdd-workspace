@@ -37,7 +37,7 @@ set -euo pipefail
 slug="${1:-${SDD_SLUG:-}}"
 slug="${slug#\#}"
 if [ -z "$slug" ]; then
-  echo "sdd-workspace: missing slug — pass as arg or export SDD_SLUG (rime task id, e.g. 0042)" >&2
+  echo "sdd-workspace: missing slug — pass as arg or set inline: SDD_SLUG=0042 <script> (rime task id)" >&2
   exit 2
 fi
 

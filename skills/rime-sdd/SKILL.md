@@ -44,8 +44,10 @@ digraph when_to_use {
 ## The Process
 
 **Workspace:** at skill start, take the executing rime task's id from
-`.rime/tasks.json` (`#0042` → `0042`) and `export SDD_SLUG=0042` for the
-whole run. Every sdd script resolves its output directory through
+`.rime/tasks.json` (`#0042` → `0042`) and set it inline on every sdd script
+call for the whole run, as in `SDD_SLUG=0042 scripts/task-brief …`. Never
+`export` it: Bash calls do not keep variables between them, and `export`
+prompts for approval. Every sdd script resolves its output directory through
 `scripts/sdd-workspace` to `.rime/sdd/<slug>/`, and the progress ledger
 lives there too — one directory per large task, so successive sdd runs in
 the same working tree never overwrite each other's briefs, reports, or
@@ -306,7 +308,8 @@ sequences — the single most expensive failure observed. Track progress in
 a ledger file, not only in todos.
 
 - At skill start, check for a ledger:
-  `cat "$(git rev-parse --show-toplevel)/.rime/sdd/$SDD_SLUG/progress.md"`.
+  `cat "$(git rev-parse --show-toplevel)/.rime/sdd/<slug>/progress.md"`
+  (the task id, e.g. `.rime/sdd/0042/progress.md`).
   Tasks listed there as complete are DONE — do not re-dispatch them; resume
   at the first task not marked complete. The per-task-id directory means a
   leftover ledger from a different large task can never masquerade as this

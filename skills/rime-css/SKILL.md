@@ -109,6 +109,19 @@ Module namespace prefixes (`point-*`, `skin-*`, `cart-*`) prevent collisions.
 | **Skin** (must be in CSS) | `background`, `color`, `border-color`, `border-radius`, `box-shadow`, `outline` | `@layer components` or `@layer app` |
 | **Layout** (can use utilities) | `width`, `height`, `margin`, `padding`, `flex`, `grid`, `gap`, `position`, `display`, `font-size`, `text-align` | CSS or markup utilities |
 
+### Nested Corners
+
+When a rounded box sits just inside another, derive the outer radius from the inner one: **outer radius = inner radius + the padding between them**. Reusing one radius for both makes the corners look off.
+
+```css
+.c-panel {
+  padding: var(--space-2);
+  border-radius: calc(var(--radius-md) + var(--space-2)); /* inner card uses --radius-md */
+}
+```
+
+Skip it when the gap is wide enough that the two corners no longer read as a pair, or when the inner element is a pill (`--radius-full`).
+
 ## Quick Reference
 
 | Question | Answer |
@@ -129,4 +142,5 @@ Module namespace prefixes (`point-*`, `skin-*`, `cart-*`) prevent collisions.
 - [ ] No skin utilities in app-layer markup
 - [ ] Semantic classes not mixed with utilities
 - [ ] App CSS does not override `c-*` skin
+- [ ] Closely nested rounded boxes: outer radius = inner radius + padding
 - [ ] No `!important`, no hardcoded colors/radii

@@ -100,6 +100,10 @@ Module namespace prefixes (`point-*`, `skin-*`, `cart-*`) prevent collisions.
 .c-button[data-disabled] { /* state */ }
 ```
 
+### Tokens: name the role
+
+A new token's name says where or when it applies: `--color-button-hover`, not `--color-button-quiet`. Keep names that already exist in the project or come from a library (shadcn's `--muted`, `--accent`); do not rename them.
+
 ## Core: Skin vs Layout Boundary (Universal)
 
 **The most important rule — skin in CSS, layout flows freely.**
@@ -139,6 +143,7 @@ Skip it when the gap is wide enough that the two corners no longer read as a pai
 - [ ] Component CSS in `@layer components`, app CSS in `@layer app` (or unlayered if legacy page)
 - [ ] BEM `block__element` only, no `--modifier`
 - [ ] All variants/states use `data-*`
+- [ ] New tokens named by role, not mood
 - [ ] No skin utilities in app-layer markup
 - [ ] Semantic classes not mixed with utilities
 - [ ] App CSS does not override `c-*` skin

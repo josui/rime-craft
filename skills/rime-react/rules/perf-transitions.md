@@ -1,56 +1,62 @@
 # perf-transitions
 
-Mark non-urgent state updates with `startTransition` to keep inputs responsive during expensive re-renders.
+Keep input responsive during an expensive re-render: defer the value with `useDeferredValue`, or mark the state update with `startTransition`.
 
 ## Why
 
-By default all `setState` calls are treated as urgent, blocking the browser from handling user input until the render finishes. `startTransition` tells React to deprioritize the update, keeping the UI interactive.
+A normal `setState` render cannot be interrupted, so typing waits for the slow list to finish. A deferred render runs in the background and gives way to the next keystroke.
+
+Only **rendering** is deferred. The function passed to `startTransition` runs immediately, so heavy computation inside it still blocks. Put that work in the render of the deferred component.
 
 ## Bad
 
 ```tsx
-// Filtering triggers an expensive re-render synchronously on every keystroke
-function SearchPage() {
-  const [query, setQuery] = useState('')
-  const [results, setResults] = useState(allItems)
-
-  function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
-    setQuery(e.target.value)
-    setResults(allItems.filter(item => item.name.includes(e.target.value)))
-  }
-
-  return <input value={query} onChange={handleChange} />
+// filter() runs in the event, before the browser can paint the keystroke,
+// and results duplicates what query already determines
+function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
+  setQuery(e.target.value)
+  startTransition(() => {
+    setResults(allItems.filter((item) => item.name.includes(e.target.value)))
+  })
 }
 ```
 
 ## Good
 
 ```tsx
-import { useTransition, useState } from 'react'
-
 function SearchPage() {
   const [query, setQuery] = useState('')
-  const [results, setResults] = useState(allItems)
-  const [isPending, startTransition] = useTransition()
-
-  function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const value = e.target.value
-    setQuery(value)                          // urgent — updates input immediately
-    startTransition(() => {
-      setResults(allItems.filter(item => item.name.includes(value)))
-    })
-  }
+  const deferredQuery = useDeferredValue(query)
+  const isStale = query !== deferredQuery
 
   return (
     <>
-      <input value={query} onChange={handleChange} />
-      {isPending && <Spinner />}
-      <ResultsList items={results} />
+      <input value={query} onChange={(e) => setQuery(e.target.value)} />
+      <div style={{ opacity: isStale ? 0.6 : 1 }}>
+        <ResultsList query={deferredQuery} />
+      </div>
     </>
   )
+}
+
+// memo lets the urgent render skip the list (React Compiler does this for you)
+const ResultsList = memo(function ResultsList({ query }: { query: string }) {
+  const results = allItems.filter((item) => item.name.includes(query))
+  return <ul>{results.map((item) => <li key={item.id}>{item.name}</li>)}</ul>
+})
+```
+
+```tsx
+// You own the setter and nothing else must update urgently: use a transition
+const [isPending, startTransition] = useTransition()
+
+function selectTab(next: Tab) {
+  startTransition(() => setTab(next))
 }
 ```
 
 ## Notes
 
-Do not wrap every `setState` call — only those that trigger expensive UI work (large list filtering, complex tree re-renders, heavy chart updates). `useTransition` returns `[isPending, startTransition]`; use `isPending` to show a loading indicator. `startTransition` (imported directly) is the standalone version when you don't need `isPending`.
+State that controls a text input updates outside the transition. After an `await` inside a transition, wrap later `set` calls in another `startTransition`.
+
+Use these for renders that are slow in practice. For thousands of rows, virtualize the list first.

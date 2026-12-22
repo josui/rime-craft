@@ -1,66 +1,89 @@
 # data-render-as-you-fetch
 
-Initiate fetches at the parent level and pass results down — never let children trigger their own fetches on mount in sequence.
+Start independent requests together, before or at the top of the render tree, so that no child waits for its parent's data to begin its own fetch.
 
 ## Why
 
-When each component fetches on mount, requests form a waterfall: parent renders → parent fetches → child mounts → child fetches → grandchild mounts → grandchild fetches. Each step waits for the previous, multiplying latency.
+When each component fetches on mount, requests form a waterfall: parent fetches → child mounts → child fetches. Each step waits for the previous one, so latencies add up.
 
 ## Bad
 
 ```tsx
-// Sequential waterfall — each fetch waits for the previous component to mount
+// UserPosts mounts, and starts fetching, only after the user has arrived
 function UserProfile({ userId }: { userId: string }) {
-  const [user, setUser] = useState<User | null>(null);
-
-  useEffect(() => {
-    fetchUser(userId).then(setUser); // fetch starts only after mount
-  }, [userId]);
-
-  if (!user) return null;
-  return <UserPosts userId={user.id} />;
+  const { data: user } = useSWR(`/api/users/${userId}`, fetchUser)
+  if (!user) return <Skeleton />
+  return (
+    <>
+      <h1>{user.name}</h1>
+      <UserPosts userId={userId} />
+    </>
+  )
 }
+```
 
-function UserPosts({ userId }: { userId: string }) {
-  const [posts, setPosts] = useState<Post[]>([]);
-
-  useEffect(() => {
-    fetchPosts(userId).then(setPosts); // waits for UserProfile fetch to finish
-  }, [userId]);
-
-  return <ul>{posts.map((p) => <li key={p.id}>{p.title}</li>)}</ul>;
+```tsx
+// A new Promise on every render: the Suspense fallback keeps coming back
+function UserProfile({ userId }: { userId: string }) {
+  const user = use(fetchUser(userId))
+  return <h1>{user.name}</h1>
 }
 ```
 
 ## Good
 
 ```tsx
-// Parent fires all fetches in parallel before any child mounts
+// Both hooks run in the same render, so both requests start together
 function UserProfile({ userId }: { userId: string }) {
-  const userPromise = fetchUser(userId);   // starts immediately
-  const postsPromise = fetchPosts(userId); // starts in parallel
+  const { data: user } = useSWR(`/api/users/${userId}`, fetchUser)
+  const { data: posts } = useSWR(`/api/users/${userId}/posts`, fetchPosts)
+  return (
+    <>
+      {user ? <h1>{user.name}</h1> : <Skeleton />}
+      {posts ? <PostList posts={posts} /> : <Skeleton />}
+    </>
+  )
+}
+```
+
+```tsx
+// Requests start in the event handler; state keeps the same Promises across renders
+type Profile = { user: Promise<User>; posts: Promise<Post[]> }
+
+function UserPicker({ userIds }: { userIds: string[] }) {
+  const [profile, setProfile] = useState<Profile | null>(null)
+
+  function open(id: string) {
+    setProfile({ user: fetchUser(id), posts: fetchPosts(id) })
+  }
 
   return (
-    <Suspense fallback={<Skeleton />}>
-      <UserDetails userPromise={userPromise} />
-      <UserPosts postsPromise={postsPromise} />
-    </Suspense>
-  );
+    <>
+      {userIds.map((id) => (
+        <button key={id} onClick={() => open(id)}>{id}</button>
+      ))}
+      {profile && (
+        <ErrorBoundary fallback={<LoadError />}>
+          <Suspense fallback={<Skeleton />}>
+            <UserDetails userPromise={profile.user} />
+          </Suspense>
+          <Suspense fallback={<Skeleton />}>
+            <UserPosts postsPromise={profile.posts} />
+          </Suspense>
+        </ErrorBoundary>
+      )}
+    </>
+  )
 }
 
 function UserDetails({ userPromise }: { userPromise: Promise<User> }) {
-  const user = use(userPromise);
-  return <h1>{user.name}</h1>;
-}
-
-function UserPosts({ postsPromise }: { postsPromise: Promise<Post[]> }) {
-  const posts = use(postsPromise);
-  return <ul>{posts.map((p) => <li key={p.id}>{p.title}</li>)}</ul>;
+  const user = use(userPromise)
+  return <h1>{user.name}</h1>
 }
 ```
 
 ## Notes
 
-Works best with Suspense: data requests and component rendering start simultaneously instead of waiting for each mount. Also called "fetch-then-render" or the "preloading" pattern.
+A Promise passed to `use` must be the same instance on every render. Create it in an event handler, a route loader, a Server Component, or a cache. `.then()` returns a new Promise, so chain it where the Promise is created. A rejected Promise goes to the nearest Error Boundary; `use` cannot sit inside `try`/`catch`.
 
-On the server (RSC), parallel `Promise.all` or co-located `await` at the page level achieves the same effect without Suspense. On the client, TanStack Query's `prefetchQuery` or SWR's `preload` can warm the cache before the component tree renders.
+To start even earlier, warm the cache on hover or in the route loader with TanStack Query's `prefetchQuery` or SWR's `preload`.

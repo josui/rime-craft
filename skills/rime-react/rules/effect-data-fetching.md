@@ -58,4 +58,8 @@ function UserProfile({ userId }: { userId: string }) {
 
 ## Notes
 
-If adding a library isn't possible, use `use(promise)` (React 19) at minimum. Framework data loaders (Next.js Server Components, Remix loaders) are even better — they run server-side and eliminate the client fetch entirely.
+**One key, one request.** Components that need the same data each call the same hook with the same key; the library shares one request and one cache entry. Wrap it in a custom hook (`useUser(id)`) so the key is written once.
+
+**Framework loaders** (React Router `loader`, Next.js Server Components) come first when the project has them: they fetch before the component renders.
+
+**Without a library**, keep the Effect and give it a cleanup that aborts or ignores the stale response. `use(promise)` is an alternative only when the Promise is cached outside render; see `data-render-as-you-fetch`.

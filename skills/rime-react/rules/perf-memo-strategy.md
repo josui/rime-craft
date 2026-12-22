@@ -1,36 +1,38 @@
 # perf-memo-strategy
 
-With React Compiler: memoization is automatic. Without: use `useMemo`/`React.memo` only for verified expensive computations.
+Check whether the project runs React Compiler, then choose: with it, write plain code; without it, memoize only what is measurably expensive.
 
-## Why
+## Check first
 
-React Compiler eliminates the need for manual memoization by automatically optimizing re-renders. Without it, wrapping trivial expressions in `useMemo` adds overhead without benefit and obscures intent.
+React Compiler is on when the build config contains one of these:
+
+- Vite: `reactCompilerPreset()`, `babel-plugin-react-compiler`, or `react({ compiler: ... })`
+- Next.js: `reactCompiler: true`
+- Expo: on by default from SDK 54
+
+React 19 alone does not turn it on.
 
 ## Bad
 
 ```tsx
-// useMemo on a trivial expression — no benefit, pure noise
-function Label({ firstName, lastName }: Props) {
-  const fullName = useMemo(() => `${firstName} ${lastName}`, [firstName, lastName])
-  return <span>{fullName}</span>
-}
+// Trivial expression: overhead and noise, with or without the compiler
+const fullName = useMemo(() => `${firstName} ${lastName}`, [firstName, lastName])
 ```
 
 ## Good
 
 ```tsx
-// With React Compiler → do nothing, compiler handles it
+// With React Compiler
+const sorted = [...items].sort(byScore)
 
-// Without React Compiler → useMemo only for genuinely expensive work
-function SortedList({ items }: { items: Item[] }) {
-  const sorted = useMemo(
-    () => [...items].sort((a, b) => expensiveScore(b) - expensiveScore(a)),
-    [items]
-  )
-  return <ul>{sorted.map(item => <li key={item.id}>{item.name}</li>)}</ul>
-}
+// Without it, when the work is genuinely expensive
+const sorted = useMemo(() => [...items].sort(byScore), [items])
 ```
 
 ## Notes
 
-Check Compiler availability: `npx react-compiler-healthcheck`. Simple expressions — property access, arithmetic, string concatenation — never need `useMemo`. `React.memo` is for pure display components that re-render frequently with identical props; pair with `useCallback` for stable callback props. Extract expensive logic into a memoized child component so early returns can skip it entirely.
+**With the compiler**, `useMemo` / `useCallback` remain an escape hatch for precise control, mainly a value used as an Effect dependency. Leave memoization already in the code in place: removing it can change the compiled output.
+
+**Without it**, `React.memo` pays off for a component that re-renders often with the same props, and only when every object and function prop is stable too.
+
+**Turning the compiler on** is recommended by React for new apps. In an existing project it is a project decision: propose it to the user, outside the current change.

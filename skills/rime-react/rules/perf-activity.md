@@ -1,25 +1,17 @@
 # perf-activity
 
-`<Activity>` preserves state and DOM of frequently toggled components, avoiding repeated destroy/mount cycles.
+Use `<Activity>` (React 19.2+) to hide UI the user is likely to come back to, such as tabs, sidebars and multi-step forms, while keeping its state and DOM.
 
 ## Why
 
-Conditional rendering (`&&`) destroys a component's state and DOM on hide and rebuilds them on show. For components with expensive mount logic (data fetches, animations, editor initialization), this causes visible jank and wasted work.
+Conditional rendering destroys state and DOM on hide: drafts, scroll positions and expanded sections are lost, and showing it again pays the full mount cost.
 
 ## Bad
 
 ```tsx
-// Switching tabs destroys <TabA> state and remounts it every time
-function Tabs() {
-  const [tab, setTab] = useState('a')
-  return (
-    <>
-      <TabBar tab={tab} onChange={setTab} />
-      {tab === 'a' && <TabA />}
-      {tab === 'b' && <TabB />}
-    </>
-  )
-}
+// Leaving the Contact tab throws away the half-written message
+{tab === 'home' && <Home />}
+{tab === 'contact' && <Contact />}
 ```
 
 ## Good
@@ -27,30 +19,16 @@ function Tabs() {
 ```tsx
 import { Activity } from 'react'
 
-function Tabs() {
-  const [tab, setTab] = useState('a')
-  return (
-    <>
-      <TabBar tab={tab} onChange={setTab} />
-      <Activity mode={tab === 'a' ? 'visible' : 'hidden'}>
-        <TabA />
-      </Activity>
-      <Activity mode={tab === 'b' ? 'visible' : 'hidden'}>
-        <TabB />
-      </Activity>
-    </>
-  )
-}
+<Activity mode={tab === 'home' ? 'visible' : 'hidden'}>
+  <Home />
+</Activity>
+<Activity mode={tab === 'contact' ? 'visible' : 'hidden'}>
+  <Contact />
+</Activity>
 ```
 
 ## Notes
 
-`<Activity>` is a React 19 **experimental API** — subject to breaking changes. It is currently available in Next.js App Router. If framework support is unavailable, keep components mounted and toggle visibility with CSS as a fallback:
-
-```tsx
-<div style={{ display: tab === 'a' ? undefined : 'none' }}>
-  <TabA />
-</div>
-```
-
-Always communicate the experimental status to stakeholders before adopting `<Activity>` in production.
+- Hidden children get `display: none` and **their Effects are cleaned up**, then re-created on show. Subscriptions and timers pause, so every Effect needs a correct cleanup.
+- The DOM stays alive: a hidden `<video>` or `<audio>` keeps playing unless a `useLayoutEffect` cleanup pauses it.
+- Hidden children still re-render at low priority, including ones never shown yet. Use this to pre-render the next likely screen; keep plain conditional rendering for UI that is rarely revisited.

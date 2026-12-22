@@ -15,7 +15,7 @@ Claude Code plugin for project lifecycle management and AI-assisted development 
 | [rime-sdd](skills/rime-sdd/) | Subagent orchestration for large tasks (per-task review gate + final whole-branch review) |
 | [rime-css](skills/rime-css/) | CSS architecture methodology (CUBE CSS / BEM / Tailwind) |
 | [rime-js](skills/rime-js/) | JS/TS general ruleset (21 rules: Type Safety / Module / Error & Async / Performance) |
-| [rime-react](skills/rime-react/) | React component development ruleset (21 rules) |
+| [rime-react](skills/rime-react/) | React component development ruleset (20 rules) |
 | [rime-review](skills/rime-review/) | Code & skill quality review (diff / branch / whole-file / skill; C0–C6 + S1–S7 dimensions) |
 | [rime-prose](skills/rime-prose/) | Chinese/Japanese writing review and drafting (de-AI-ify, naturalness fixes, minimal edits that add nothing the original lacks) |
 | [rime-draw](skills/rime-draw/) | Image / video generation and editing (openai / codex / agy / google / fal backends; cost-tiered drafts, per-directory gallery records) |

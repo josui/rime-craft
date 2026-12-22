@@ -35,4 +35,4 @@ function ProductPage() {
 
 ## Notes
 
-If the side effect is "user did X, so do Y" — it's an event handler. If it's "component appeared, so sync with an external system" — it might be a legitimate Effect (see `effect-mount-only`).
+If the side effect is "user did X, so do Y" — it's an event handler. If it's "component appeared, so sync with an external system" — it might be a legitimate Effect (see `effect-external-sync`).

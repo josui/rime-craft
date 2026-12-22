@@ -52,7 +52,7 @@ Framework-agnostic JavaScript/TypeScript rules. Covers 4 groups, 21 rules total:
 
 ## Relationship with rime-react
 
-This skill covers **framework-agnostic** JS/TS rules. React-specific patterns (Effects, component composition, RSC boundaries, etc.) live in `rime-react`. Rules like `async-parallel` and `module-no-barrels` are authoritative here — `rime-react` references them for React-specific context.
+This skill covers **framework-agnostic** JS/TS rules. React-specific patterns (Effects, component composition, view transitions, etc.) live in `rime-react`. Rules like `async-parallel` and `module-no-barrels` are authoritative here — `rime-react` references them for React-specific context.
 
 ## Recommended Tools
 
